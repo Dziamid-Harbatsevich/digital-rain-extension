@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Digital Rain New Tab",
+  "version": "0.1.0",
+  "description": "High-DPI HTML5 Canvas digital rain simulation and minimalist developer dashboard for your New Tab page.",
+  "permissions": ["storage"],
+  "icons": {
+    "16": "icons/icon-16.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "chrome_url_overrides": {
+    "newtab": "newtab.html"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "digital-rain-newtab@dziamid-harbatsevich.github.io",
+      "strict_min_version": "121.0"
+    }
+  }
+}
