@@ -21,7 +21,7 @@
       <input
         id="search-input"
         type="search"
-        placeholder="Search or type !gh, !npm, !mdn... (Press /)"
+        placeholder="Search or !gh, !npm, !mdn, !so, !g... (Press /)"
         aria-label="Quick search"
         spellcheck="false"
       />
@@ -31,6 +31,8 @@
   </main>
 
   <div id="hud-root" class="hud-root">
+    <div id="stats-hud" class="stats-hud" aria-live="off" hidden></div>
+
     <button id="hud-toggle" class="hud-trigger" type="button" aria-expanded="false" aria-controls="hud-panel">
       Controls
     </button>

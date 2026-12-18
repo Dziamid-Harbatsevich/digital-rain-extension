@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Build & vendored artifacts (generated via `npm run build` / `npm run sync`)
+dist/
+vendor/
+*.tsbuildinfo
+
+# Packaged store & Wallpaper Engine archives
+*.zip
+release/
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Editor & OS files
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db

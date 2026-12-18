@@ -1,0 +1,194 @@
+export type InterfaceMode = 'standard' | 'hover' | 'zen';
+export type SearchEngineId = 'google' | 'duckduckgo' | 'brave' | 'perplexity';
+
+export interface CustomThemeColors {
+  trail: [number, number, number];
+  head: [number, number, number];
+  hover: [number, number, number];
+}
+
+export interface PinnedLink {
+  id: string;
+  label: string;
+  url: string;
+  icon: string;
+}
+
+export interface WidgetToggles {
+  clock: boolean;
+  search: boolean;
+  dock: boolean;
+  scratchpad: boolean;
+}
+
+export interface SyncSettings {
+  theme: string;
+  customTheme: CustomThemeColors;
+  speed: number;
+  density: number;
+  charset: string;
+  customChars: string;
+  backgroundColor: string;
+  interfaceMode: InterfaceMode;
+  standby: boolean;
+  showStats: boolean;
+  use24hClock: boolean;
+  showSeconds: boolean;
+  searchEngine: SearchEngineId;
+  typingCharsetShift: boolean;
+  widgets: WidgetToggles;
+  pinnedLinks: PinnedLink[];
+}
+
+export interface LocalAssets {
+  scratchpadText: string;
+  customWallpaperDataUrl: string;
+}
+
+export const DEFAULT_SYNC_SETTINGS: SyncSettings = {
+  theme: 'Classic',
+  customTheme: {
+    trail: Array.of(0, 255, 70) as [number, number, number],
+    head: Array.of(210, 255, 220) as [number, number, number],
+    hover: Array.of(255, 255, 255) as [number, number, number],
+  },
+  speed: 5.4,
+  density: 14,
+  charset: 'katakana',
+  customChars: '',
+  backgroundColor: '#000000',
+  interfaceMode: 'standard',
+  standby: false,
+  showStats: false,
+  use24hClock: true,
+  showSeconds: false,
+  searchEngine: 'google',
+  typingCharsetShift: false,
+  widgets: {
+    clock: true,
+    search: true,
+    dock: true,
+    scratchpad: true,
+  },
+  pinnedLinks: [
+    { id: 'gh', label: 'GitHub', url: 'https://github.com', icon: 'github' },
+    { id: 'npm', label: 'npm', url: 'https://npmjs.com', icon: 'package' },
+    { id: 'mdn', label: 'MDN', url: 'https://mozilla.org', icon: 'book' },
+  ],
+};
+
+export const DEFAULT_LOCAL_ASSETS: LocalAssets = {
+  scratchpadText: '',
+  customWallpaperDataUrl: '',
+};
+
+const SYNC_KEY = 'dr_sync_settings_v1';
+const LOCAL_KEY = 'dr_local_assets_v1';
+
+const MIRROR_BG_KEY = 'dr_boot_bg';
+const MIRROR_STANDBY_KEY = 'dr_boot_standby';
+const MIRROR_MODE_KEY = 'dr_boot_mode';
+
+function hasChromeStorage(): boolean {
+  return typeof chrome !== 'undefined' && Boolean(chrome.storage?.sync && chrome.storage?.local);
+}
+
+export function writeBootMirror(settings: Partial<SyncSettings>): void {
+  try {
+    if (settings.backgroundColor !== undefined) {
+      localStorage.setItem(MIRROR_BG_KEY, settings.backgroundColor);
+    }
+    if (settings.standby !== undefined) {
+      localStorage.setItem(MIRROR_STANDBY_KEY, settings.standby ? '1' : '0');
+    }
+    if (settings.interfaceMode !== undefined) {
+      localStorage.setItem(MIRROR_MODE_KEY, settings.interfaceMode);
+    }
+  } catch {
+    // Ignore storage quota or private-mode restrictions
+  }
+}
+
+export async function loadSyncSettings(): Promise<SyncSettings> {
+  let raw: Partial<SyncSettings> | null = null;
+
+  if (hasChromeStorage()) {
+    const result = await chrome.storage.sync.get(SYNC_KEY);
+    raw = (result[SYNC_KEY] as Partial<SyncSettings>) ?? null;
+  } else {
+    try {
+      const json = localStorage.getItem(SYNC_KEY);
+      raw = json ? (JSON.parse(json) as Partial<SyncSettings>) : null;
+    } catch {
+      raw = null;
+    }
+  }
+
+  const merged: SyncSettings = {
+    ...DEFAULT_SYNC_SETTINGS,
+    ...raw,
+    customTheme: {
+      ...DEFAULT_SYNC_SETTINGS.customTheme,
+      ...(raw?.customTheme ?? {}),
+    },
+    widgets: {
+      ...DEFAULT_SYNC_SETTINGS.widgets,
+      ...(raw?.widgets ?? {}),
+    },
+    pinnedLinks: Array.isArray(raw?.pinnedLinks)
+      ? raw.pinnedLinks
+      : DEFAULT_SYNC_SETTINGS.pinnedLinks,
+  };
+
+  writeBootMirror(merged);
+  return merged;
+}
+
+export async function saveSyncSettings(settings: SyncSettings): Promise<void> {
+  writeBootMirror(settings);
+
+  if (hasChromeStorage()) {
+    await chrome.storage.sync.set({ [SYNC_KEY]: settings });
+    return;
+  }
+
+  try {
+    localStorage.setItem(SYNC_KEY, JSON.stringify(settings));
+  } catch {
+    // Ignore fallback errors
+  }
+}
+
+export async function loadLocalAssets(): Promise<LocalAssets> {
+  let raw: Partial<LocalAssets> | null = null;
+
+  if (hasChromeStorage()) {
+    const result = await chrome.storage.local.get(LOCAL_KEY);
+    raw = (result[LOCAL_KEY] as Partial<LocalAssets>) ?? null;
+  } else {
+    try {
+      const json = localStorage.getItem(LOCAL_KEY);
+      raw = json ? (JSON.parse(json) as Partial<LocalAssets>) : null;
+    } catch {
+      raw = null;
+    }
+  }
+
+  return {
+    ...DEFAULT_LOCAL_ASSETS,
+    ...(raw ?? {}),
+  };
+}
+
+export async function saveLocalAssets(assets: LocalAssets): Promise<void> {
+  if (hasChromeStorage()) {
+    await chrome.storage.local.set({ [LOCAL_KEY]: assets });
+    return;
+  }
+
+  try {
+    localStorage.setItem(LOCAL_KEY, JSON.stringify(assets));
+  } catch {
+    // Ignore fallback errors
+  }
+}
