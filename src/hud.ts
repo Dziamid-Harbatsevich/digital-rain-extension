@@ -5,7 +5,12 @@ import {
 } from '../vendor/digital-rain-canvas/config.js';
 import type { DigitalRainEngine } from '../vendor/digital-rain-canvas/engine.js';
 import { store } from './state.js';
-import type { CustomThemeColors, InterfaceMode, SyncSettings } from './storage.js';
+import type {
+  CustomThemeColors,
+  InterfaceMode,
+  SearchEngineId,
+  SyncSettings,
+} from './storage.js';
 
 const CHARSET_OPTIONS = [
   { id: 'katakana', label: 'Katakana' },
@@ -19,6 +24,13 @@ const MODE_OPTIONS: Array<{ id: InterfaceMode; label: string }> = [
   { id: 'standard', label: 'Standard' },
   { id: 'hover', label: 'Hover-Reveal' },
   { id: 'zen', label: 'Zen (H)' },
+];
+
+const SEARCH_ENGINE_OPTIONS: Array<{ id: SearchEngineId; label: string }> = [
+  { id: 'google', label: 'Google' },
+  { id: 'duckduckgo', label: 'DuckDuckGo' },
+  { id: 'brave', label: 'Brave' },
+  { id: 'perplexity', label: 'Perplexity' },
 ];
 
 interface FocusPreset {
@@ -62,7 +74,11 @@ function escapeAttr(value: string): string {
   return value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
 }
 
-export function initHud(getEngine: () => DigitalRainEngine | null, signal: AbortSignal): void {
+export function initHud(
+  getEngine: () => DigitalRainEngine | null,
+  signal: AbortSignal,
+  onOpenGuide?: () => void,
+): void {
   const toggleBtn = document.getElementById('hud-toggle');
   const closeBtn = document.getElementById('hud-close');
   const panel = document.getElementById('hud-panel');
@@ -77,6 +93,19 @@ export function initHud(getEngine: () => DigitalRainEngine | null, signal: Abort
 
   toggleBtn.addEventListener('click', () => setOpen(Boolean(panel.hidden)), { signal });
   closeBtn.addEventListener('click', () => setOpen(false), { signal });
+
+  document.addEventListener(
+    'pointerdown',
+    (event: PointerEvent) => {
+      if (panel.hidden) return;
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (!panel.contains(target) && !toggleBtn.contains(target)) {
+        setOpen(false);
+      }
+    },
+    { signal },
+  );
 
   const render = () => {
     const activeEl = document.activeElement;
@@ -93,6 +122,8 @@ export function initHud(getEngine: () => DigitalRainEngine | null, signal: Abort
       CHARSET_OPTIONS.find((c) => c.id === state.charset)?.label ?? state.charset;
     const currentModeLabel =
       MODE_OPTIONS.find((m) => m.id === state.interfaceMode)?.label ?? state.interfaceMode;
+    const currentEngineLabel =
+      SEARCH_ENGINE_OPTIONS.find((e) => e.id === state.searchEngine)?.label ?? state.searchEngine;
 
     const presetsHtml = FOCUS_PRESETS.map(
       (preset) => `<button type="button" data-preset="${preset.id}">${preset.label}</button>`,
@@ -162,6 +193,25 @@ export function initHud(getEngine: () => DigitalRainEngine | null, signal: Abort
         <button type="button" data-action="cycle-mode">${currentModeLabel}</button>
       </div>
       <div class="hud-row">
+        <span>Search Engine</span>
+        <button type="button" data-action="cycle-search-engine">${currentEngineLabel}</button>
+      </div>
+      <div class="hud-row">
+        <span>Clock Format</span>
+        <div class="hud-pill-group">
+          <button type="button" data-action="toggle-24h">${state.use24hClock ? '24h' : '12h'}</button>
+          <button type="button" data-action="toggle-seconds">${state.showSeconds ? 'Sec On' : 'Sec Off'}</button>
+        </div>
+      </div>
+      <div class="hud-row">
+        <span>Widgets</span>
+        <div class="hud-pill-group">
+          <button type="button" data-widget="clock">${state.widgets.clock ? 'Clock ✓' : 'Clock'}</button>
+          <button type="button" data-widget="search">${state.widgets.search ? 'Search ✓' : 'Search'}</button>
+          <button type="button" data-widget="dock">${state.widgets.dock ? 'Dock ✓' : 'Dock'}</button>
+        </div>
+      </div>
+      <div class="hud-row">
         <span>Typing Shift</span>
         <button type="button" data-action="toggle-typing-shift">${state.typingCharsetShift ? 'On' : 'Off'}</button>
       </div>
@@ -172,6 +222,10 @@ export function initHud(getEngine: () => DigitalRainEngine | null, signal: Abort
       <div class="hud-row">
         <span>Snapshot</span>
         <button type="button" data-action="snapshot">1200×630 PNG</button>
+      </div>
+      <div class="hud-row">
+        <span>Guide</span>
+        <button type="button" data-action="open-guide">Shortcuts (?)</button>
       </div>
       <div class="hud-row">
         <span>Defaults</span>
@@ -195,6 +249,21 @@ export function initHud(getEngine: () => DigitalRainEngine | null, signal: Abort
       if (presetBtn) {
         const preset = FOCUS_PRESETS.find((p) => p.id === presetBtn.dataset.preset);
         if (preset) store.patch(preset.patch);
+        return;
+      }
+
+      const widgetBtn = target.closest<HTMLButtonElement>('button[data-widget]');
+      if (widgetBtn) {
+        const key = widgetBtn.dataset.widget as 'clock' | 'search' | 'dock' | undefined;
+        if (key) {
+          const current = store.get().widgets;
+          store.patch({
+            widgets: {
+              ...current,
+              [key]: !current[key],
+            },
+          });
+        }
         return;
       }
 
@@ -224,12 +293,23 @@ export function initHud(getEngine: () => DigitalRainEngine | null, signal: Abort
         const idx = MODE_OPTIONS.findIndex((m) => m.id === state.interfaceMode);
         const next = MODE_OPTIONS[(idx + 1) % MODE_OPTIONS.length];
         if (next) store.patch({ interfaceMode: next.id });
+      } else if (action === 'cycle-search-engine') {
+        const idx = SEARCH_ENGINE_OPTIONS.findIndex((e) => e.id === state.searchEngine);
+        const next = SEARCH_ENGINE_OPTIONS[(idx + 1) % SEARCH_ENGINE_OPTIONS.length];
+        if (next) store.patch({ searchEngine: next.id });
+      } else if (action === 'toggle-24h') {
+        store.patch({ use24hClock: !state.use24hClock });
+      } else if (action === 'toggle-seconds') {
+        store.patch({ showSeconds: !state.showSeconds });
       } else if (action === 'toggle-typing-shift') {
         store.patch({ typingCharsetShift: !state.typingCharsetShift });
       } else if (action === 'toggle-stats') {
         store.patch({ showStats: !state.showStats });
       } else if (action === 'snapshot') {
         getEngine()?.snapshot();
+      } else if (action === 'open-guide') {
+        setOpen(false);
+        onOpenGuide?.();
       } else if (action === 'restore-defaults') {
         void store.resetDefaults();
       } else if (action === 'standby') {

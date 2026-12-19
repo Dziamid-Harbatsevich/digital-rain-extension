@@ -88,6 +88,7 @@ const LOCAL_KEY = 'dr_local_assets_v1';
 const MIRROR_BG_KEY = 'dr_boot_bg';
 const MIRROR_STANDBY_KEY = 'dr_boot_standby';
 const MIRROR_MODE_KEY = 'dr_boot_mode';
+const GUIDE_DISMISSED_KEY = 'dre_guide_dismissed';
 
 function hasChromeStorage(): boolean {
   return typeof chrome !== 'undefined' && Boolean(chrome.storage?.sync && chrome.storage?.local);
@@ -188,6 +189,30 @@ export async function saveLocalAssets(assets: LocalAssets): Promise<void> {
 
   try {
     localStorage.setItem(LOCAL_KEY, JSON.stringify(assets));
+  } catch {
+    // Ignore fallback errors
+  }
+}
+
+export async function getGuideDismissed(): Promise<boolean> {
+  if (hasChromeStorage()) {
+    const result = await chrome.storage.local.get({ [GUIDE_DISMISSED_KEY]: false });
+    return Boolean(result[GUIDE_DISMISSED_KEY]);
+  }
+  try {
+    return localStorage.getItem(GUIDE_DISMISSED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export async function setGuideDismissed(dismissed: boolean): Promise<void> {
+  if (hasChromeStorage()) {
+    await chrome.storage.local.set({ [GUIDE_DISMISSED_KEY]: dismissed });
+    return;
+  }
+  try {
+    localStorage.setItem(GUIDE_DISMISSED_KEY, dismissed ? '1' : '0');
   } catch {
     // Ignore fallback errors
   }

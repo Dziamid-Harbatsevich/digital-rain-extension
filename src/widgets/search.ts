@@ -82,13 +82,12 @@ function resolveDestination(rawQuery: string, engineId: SearchEngineId): string 
   }
 
   const spaceIdx = query.indexOf(' ');
-  if (spaceIdx > 1) {
-    const prefix = query.slice(0, spaceIdx).toLowerCase();
-    const rest = query.slice(spaceIdx + 1).trim();
-    const target = BANG_ROUTES[prefix];
-    if (target && rest.length > 0) {
-      return `${target.base}${target.path}${encodeURIComponent(rest)}`;
-    }
+  const prefix = (spaceIdx === -1 ? query : query.slice(0, spaceIdx)).toLowerCase();
+  const target = BANG_ROUTES[prefix];
+
+  if (target) {
+    const rest = spaceIdx === -1 ? '' : query.slice(spaceIdx + 1).trim();
+    return rest.length > 0 ? `${target.base}${target.path}${encodeURIComponent(rest)}` : target.base;
   }
 
   const engine = SEARCH_ENGINES[engineId];
@@ -104,6 +103,16 @@ export function initSearchWidget(getEngine: () => DigitalRainEngine | null, sign
   const syncVisibility = () => {
     form.hidden = !store.get().widgets.search;
   };
+
+  window.addEventListener(
+    'pageshow',
+    (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        input.value = '';
+      }
+    },
+    { signal },
+  );
 
   input.addEventListener(
     'focus',

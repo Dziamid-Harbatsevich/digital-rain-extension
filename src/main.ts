@@ -9,9 +9,21 @@ import type { SyncSettings } from './storage.js';
 import { initClockWidget } from './widgets/clock.js';
 import { initSearchWidget } from './widgets/search.js';
 import { initDockWidget } from './widgets/dock.js';
+import { initGuide } from './widgets/guide.js';
 
 let engine: DigitalRainEngine | null = null;
 let statsEl: HTMLElement | null = null;
+let hoverWakeTimer: number | null = null;
+
+function wakeHoverReveal(): void {
+  if (store.get().interfaceMode !== 'hover') return;
+  document.documentElement.dataset.hoverActive = 'true';
+  if (hoverWakeTimer !== null) window.clearTimeout(hoverWakeTimer);
+  hoverWakeTimer = window.setTimeout(() => {
+    delete document.documentElement.dataset.hoverActive;
+    hoverWakeTimer = null;
+  }, 3000);
+}
 
 function applyThemeCssVariables(theme: RainTheme): void {
   const root = document.documentElement;
@@ -93,18 +105,14 @@ function syncLayoutAttributes(state: SyncSettings): void {
 }
 
 function bindGlobalShortcuts(canvas: HTMLCanvasElement, signal: AbortSignal): void {
-  let hoverWakeTimer: number | null = null;
-
-  const wakeHoverReveal = () => {
-    if (store.get().interfaceMode !== 'hover') return;
-    document.documentElement.dataset.hoverActive = 'true';
-    if (hoverWakeTimer !== null) window.clearTimeout(hoverWakeTimer);
-    hoverWakeTimer = window.setTimeout(() => {
-      delete document.documentElement.dataset.hoverActive;
-    }, 3000);
-  };
-
   window.addEventListener('pointermove', wakeHoverReveal, { passive: true, signal });
+
+  signal.addEventListener('abort', () => {
+    if (hoverWakeTimer !== null) {
+      window.clearTimeout(hoverWakeTimer);
+      hoverWakeTimer = null;
+    }
+  });
 
   canvas.addEventListener(
     'dblclick',
@@ -233,7 +241,26 @@ async function bootstrap(): Promise<void> {
     }
   }, signal);
 
-  initHud(() => engine, signal);
+  const guide = await initGuide(document.body, signal, (prefill) => {
+    const searchInput = document.getElementById('search-input');
+    if (searchInput instanceof HTMLInputElement) {
+      if (!store.get().widgets.search) {
+        store.patch({
+          widgets: {
+            ...store.get().widgets,
+            search: true,
+          },
+        });
+      }
+      wakeHoverReveal();
+      if (prefill !== undefined) {
+        searchInput.value = prefill;
+      }
+      searchInput.focus();
+    }
+  });
+
+  initHud(() => engine, signal, () => guide.open());
   initClockWidget(() => engine, signal);
   initSearchWidget(() => engine, signal);
   initDockWidget(signal);

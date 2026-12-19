@@ -9,8 +9,10 @@ export function initClockWidget(getEngine: () => DigitalRainEngine | null, signa
   if (!container || !timeEl || !dateEl) return;
 
   let lastHour = new Date().getHours();
+  let intervalId: number | null = null;
 
   const triggerClockRipple = () => {
+    if (document.hidden) return;
     const engine = getEngine();
     if (!engine) return;
     const rect = container.getBoundingClientRect();
@@ -45,10 +47,41 @@ export function initClockWidget(getEngine: () => DigitalRainEngine | null, signa
     });
   };
 
+  const stopTicker = () => {
+    if (intervalId !== null) {
+      window.clearInterval(intervalId);
+      intervalId = null;
+    }
+  };
+
+  const startTicker = () => {
+    stopTicker();
+    if (document.hidden || !store.get().widgets.clock) return;
+    intervalId = window.setInterval(render, 1000);
+  };
+
   container.addEventListener('click', triggerClockRipple, { signal });
 
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      if (document.hidden) {
+        stopTicker();
+      } else {
+        lastHour = new Date().getHours();
+        render();
+        startTicker();
+      }
+    },
+    { signal },
+  );
+
+  signal.addEventListener('abort', stopTicker);
+
   render();
-  const intervalId = window.setInterval(render, 1000);
-  signal.addEventListener('abort', () => window.clearInterval(intervalId));
-  store.subscribe(render, signal);
+  startTicker();
+  store.subscribe(() => {
+    render();
+    startTicker();
+  }, signal);
 }

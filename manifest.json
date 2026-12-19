@@ -13,9 +13,6 @@
   },
   "background": {
     "service_worker": "dist/background.js",
-    "scripts": [
-      "dist/background.js"
-    ],
     "type": "module"
   },
   "commands": {

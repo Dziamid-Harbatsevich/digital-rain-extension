@@ -19,8 +19,8 @@ Shared submission copy, permission justifications, privacy disclosures, and stor
 >
 > **Features:**
 > - **Hardware-Accelerated Digital Rain:** Stateful glyph decay, organic character mutation, parallax depth, tactile cursor repulsion, and click/tap shockwave ripples.
-> - **Deep Customization:** Switch color palettes (`Classic`, `Cyber`, `Amber`, `Crimson`, or custom RGB), character sets (`Katakana`, `Binary`, `Hex`, `Symbols`, or custom glyph pools), stream velocity, and grid density.
-> - **Minimalist Developer Utilities:** Optional monospace digital clock (with hourly shockwave ripples), quick-search bar (`/` or `Cmd/Ctrl + K`) with developer bangs (`!gh`, `!npm`, `!mdn`, `!so`, `!pkg`, `!crates`, `!pypi`), local pinned links dock, and slide-over scratchpad (`N`).
+> - **Deep Customization:** Apply one-click Focus Presets (*Classic*, *Focus*, *Overdrive*), switch color palettes (`Classic`, `Cyber`, `Amber`, `Crimson`, or a custom 3-color RGB palette), character sets (`Katakana`, `Binary`, `Hex`, `Symbols`, or custom glyph pools), stream velocity, and grid density.
+> - **Minimalist Developer Utilities:** Optional monospace digital clock (with hourly shockwave ripples and 12h/24h formats), quick-search bar (`/` or `Cmd/Ctrl + K`, or global `Alt + Shift + D`) with 16 developer bangs (`!gh`, `!npm`, `!mdn`, `!so`, `!pkg`, `!crates`, `!pypi`), local 8-slot pinned links dock, and an interactive `?` Quick Workflow Guide.
 > - **Focus & Power Modes:** Choose between **Standard**, **Hover-Reveal**, and **Zen Mode (`H`)**, or switch to **Standby Mode** to unload the canvas completely on battery power.
 > - **100% Local & Private:** Zero external network calls, zero analytics, and zero tracking.
 
@@ -35,7 +35,7 @@ Shared submission copy, permission justifications, privacy disclosures, and stor
 
 | Permission | Justification |
 | :--- | :--- |
-| **`storage`** | Used exclusively to persist user preferences (`theme`, `speed`, `density`, `charset`, `interfaceMode`, `pinnedLinks`) via `chrome.storage.sync` and local assets (`scratchpadText`, optional local background image Data URL) via `chrome.storage.local`. |
+| **`storage`** | Used exclusively to persist user preferences (`theme`, `speed`, `density`, `charset`, `interfaceMode`, `searchEngine`, `pinnedLinks`) via `chrome.storage.sync` and local onboarding state (`dre_guide_dismissed`) via `chrome.storage.local`. |
 
 ### Omitted Permissions (Explicit Non-Use)
 - **No `tabs`, `bookmarks`, `topSites`, or `history` permissions:** Pinned links are entered manually by the user and stored locally; browser-internal routes (`chrome://`, `about:`) are opened via the active-tab `chrome.tabs.update({ url })` API, which requires zero extra permissions.
@@ -45,7 +45,7 @@ Shared submission copy, permission justifications, privacy disclosures, and stor
 
 ## 3. Privacy & Data Collection Disclosure
 
-- **Data Collected:** None. All configuration settings, pinned shortcuts, and scratchpad notes remain strictly inside the user's browser storage (`chrome.storage.sync` / `chrome.storage.local`).
+- **Data Collected:** None. All configuration settings, pinned shortcuts, and onboarding flags remain strictly inside the user's browser storage (`chrome.storage.sync` / `chrome.storage.local`).
 - **External Network Requests:** None. All scripts, stylesheets, icons, and engine modules are bundled locally inside the extension package.
 - **Third-Party Analytics / Ads:** None.
 
@@ -53,15 +53,15 @@ Shared submission copy, permission justifications, privacy disclosures, and stor
 
 ## 4. Chrome Web Store & Edge Add-ons Checklist
 
-- **Package Artifact:** `digital-rain-extension-mv3.zip` (containing `manifest.json`, `newtab.html`, `dist/`, `styles/`, `vendor/`, and `icons/`—excluding `node_modules/`, `src/`, and `.git/`).
+- **Package Artifact:** `digital-rain-extension-v1.1.0-mv3.zip` (containing `manifest.json`, `newtab.html`, `dist/`, `styles/`, `vendor/`, and `icons/`—excluding `node_modules/`, `src/`, and `.git/`).
 - **Content Security Policy:** Default Manifest V3 CSP (`script-src 'self'; object-src 'self';`). Zero inline `<script>` tags, zero `eval()`, and zero remote code loading.
 - **Visual Assets Required:**
   - Store Icon: `128×128` PNG (`icons/icon-128.png`)
   - Screenshots (`1280×800` PNG):
-    1. Standard Mode (`Classic` theme + Matrix clock + search bar)
+    1. Standard Mode (`Classic` theme + Matrix clock + search bar + pinned dock)
     2. Extended Controls HUD open (`Cyber` / `Amber` theme + telemetry)
-    3. Zen Mode (`H`) pure full-bleed digital rain
-    4. Standby Mode active view
+    3. Quick Workflow Guide (`?` shortcut modal)
+    4. Zen Mode (`H`) pure full-bleed digital rain
 
 ---
 
