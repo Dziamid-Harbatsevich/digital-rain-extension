@@ -38,8 +38,9 @@ jobs:
           TAG_VERSION="${GITHUB_REF_NAME#v}"
           PKG_VERSION=$(node -p "require('./package.json').version")
           MANIFEST_VERSION=$(node -p "require('./manifest.json').version")
+          echo "Comparing versions: tag=$TAG_VERSION package=$PKG_VERSION manifest=$MANIFEST_VERSION"
           if [ "$TAG_VERSION" != "$PKG_VERSION" ] || [ "$TAG_VERSION" != "$MANIFEST_VERSION" ]; then
-            echo "Version mismatch: tag=$TAG_VERSION package.json=$PKG_VERSION manifest.json=$MANIFEST_VERSION"
+            echo "Version mismatch!"
             exit 1
           fi
 
@@ -51,22 +52,7 @@ jobs:
 
       - name: Extract Release Notes from CHANGELOG.md
         if: startsWith(github.ref, 'refs/tags/v')
-        run: |
-          node -e '
-            const fs = require("node:fs");
-            const version = process.env.RAW_TAG.replace(/^v/, "");
-            const md = fs.readFileSync("CHANGELOG.md", "utf8");
-            const escaped = version.replace(/\./g, "\\.");
-            const re = new RegExp(`^## \\[${escaped}\\][^\\n]*\\n([\\s\\S]*?)(?=^## \\[|$)`, "m");
-            const match = md.match(re);
-            if (!match || !match[1].trim()) {
-              console.error(`Missing or empty CHANGELOG.md section for [${version}]`);
-              process.exit(1);
-            }
-            fs.writeFileSync("RELEASE_NOTES.md", match[1].trim() + "\n");
-          '
-        env:
-          RAW_TAG: ${{ github.ref_name }}
+        run: node scripts/extract-notes.mjs "${GITHUB_REF_NAME#v}"
 
       - name: Upload PR Build Artifacts
         if: github.event_name == 'pull_request'
