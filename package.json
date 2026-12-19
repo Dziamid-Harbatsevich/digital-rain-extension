@@ -9,6 +9,7 @@
     "icons": "node scripts/generate-icons.mjs",
     "sync": "node scripts/sync-engine.mjs",
     "build": "npm run icons && npm run sync && tsc",
+    "package": "node scripts/package.mjs",
     "watch": "tsc --watch",
     "typecheck": "tsc --noEmit"
   },

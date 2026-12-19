@@ -1,6 +1,6 @@
 # 🟩 Digital Rain New Tab (`v1.0.0`)
 
-A zero-dependency Manifest V3 New Tab browser extension powered by the [`digital-rain-canvas`](https://github.com) HTML5 Canvas simulation engine. Built with native `ES2022` modules, strict TypeScript (`nodenext`), and modern CSS for a sub-5ms cold start and 60–120 FPS performance.
+A zero-dependency Manifest V3 New Tab browser extension powered by the [`digital-rain-canvas`](https://github.com/Dziamid-Harbatsevich/digital-rain-canvas/) HTML5 Canvas simulation engine. Built with native `ES2022` modules, strict TypeScript (`nodenext`), and modern CSS for a sub-5ms cold start and 60–120 FPS performance.
 
 ---
 
@@ -33,7 +33,7 @@ A zero-dependency Manifest V3 New Tab browser extension powered by the [`digital
 
 ---
 
-## 🚀 Installation & Local Development
+## 🚀 Installation, Local Development & Packaging
 
 ### Prerequisites
 - Node.js `>= 22.0.0` and npm `>= 10.0.0`
@@ -48,13 +48,21 @@ npm run build
 2. `npm run sync` — vendors `digital-rain-canvas` ES modules and `.d.ts` definitions into `vendor/digital-rain-canvas/`.
 3. `tsc` — compiles `src/**/*.ts` into unminified `dist/**/*.js` native ES modules.
 
-### 2. Load in Chrome / Edge / Brave
+### 2. Package Store & AMO Source Archives
+```bash
+npm run package
+```
+Generates two clean `.zip` archives inside `release/` (automated on `v*` tags via `.github/workflows/release.yml`):
+- `release/digital-rain-extension-v1.0.0-mv3.zip` — ready for Chrome Web Store, Microsoft Edge Add-ons, and Firefox AMO.
+- `release/digital-rain-extension-v1.0.0-source.zip` — clean source archive for Firefox AMO reviewer build verification.
+
+### 3. Load in Chrome / Edge / Brave
 1. Open `chrome://extensions` (or `edge://extensions` / `brave://extensions`).
 2. Enable **Developer mode** in the top-right corner.
 3. Click **Load unpacked** and select the project root directory.
 4. Open a New Tab (`Ctrl/Cmd + T`).
 
-### 3. Load in Firefox (`140+`)
+### 4. Load in Firefox (`140+`)
 1. Open `about:debugging#/runtime/this-firefox`.
 2. Click **Load Temporary Add-on...** and select `manifest.json` in the project root.
 3. Open a New Tab (`Ctrl/Cmd + T`).
@@ -65,13 +73,17 @@ npm run build
 
 ```text
 digital-rain-extension/
+├── .github/
+│   └── workflows/
+│       └── release.yml       # Automated v* tag build and GitHub Release packaging
 ├── manifest.json             # Cross-browser Manifest V3 (Chromium + Firefox Gecko)
 ├── newtab.html               # Semantic New Tab shell (strict CSP, zero inline scripts)
 ├── package.json              # Build scripts & devDependencies
 ├── tsconfig.json             # TypeScript ES2022 / nodenext configuration
 ├── scripts/
 │   ├── generate-icons.mjs    # Zero-dependency RGBA PNG icon generator
-│   └── sync-engine.mjs       # Vendors digital-rain-canvas ES modules & types
+│   ├── sync-engine.mjs       # Vendors digital-rain-canvas ES modules & types
+│   └── package.mjs           # Builds MV3 store & Firefox AMO source .zip archives
 ├── src/
 │   ├── boot.ts               # Synchronous pre-paint background, mode & standby guard
 │   ├── main.ts               # Engine mount, AbortController lifecycle & shortcuts
@@ -83,9 +95,11 @@ digital-rain-extension/
 │       └── search.ts         # Quick-search bar + developer bangs + internal URL routing
 ├── styles/
 │   └── newtab.css            # Glassmorphic HUD, theme CSS variables & visibility modes
-└── .docs/
-    ├── FEATURES.md           # Master feature specification & roadmap (v1.0–v1.2)
-    └── STORE_LISTING.md      # Chrome Web Store & Firefox AMO compliance metadata
+├── .docs/
+│   ├── FEATURES.md           # Master feature specification & roadmap (v1.0–v1.2)
+│   └── STORE_LISTING.md      # Chrome Web Store & Firefox AMO compliance metadata
+├── CHANGELOG.md              # Release history (Keep a Changelog)
+└── LICENSE                   # MIT License
 ```
 
 ---

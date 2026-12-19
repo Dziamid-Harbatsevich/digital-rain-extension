@@ -11,8 +11,8 @@ Shared submission copy, permission justifications, privacy disclosures, and stor
   > High-DPI HTML5 Canvas digital rain simulation for your New Tab page with a Matrix clock, developer bang search, and Zen mode.
 - **Category:** Productivity / Appearance & Themes
 - **Primary Language:** English
-- **Homepage / Source Repository:** `https://github.com`
-- **Core Engine Repository:** `https://github.com`
+- **Homepage / Source Repository:** `https://github.com/Dziamid-Harbatsevich/digital-rain-extension/`
+- **Core Engine Repository:** `https://github.com/Dziamid-Harbatsevich/digital-rain-canvas/`
 
 ### Detailed Description
 > Transform every New Tab into a smooth, 60–120 FPS interactive digital rain simulation powered by the zero-dependency `digital-rain-canvas` engine.

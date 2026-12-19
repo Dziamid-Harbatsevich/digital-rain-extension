@@ -1,7 +1,7 @@
 # Digital Rain New Tab — Master Feature & Architecture Specification (v3)
 
 **Project:** `digital-rain-extension` (Chrome/Firefox Manifest V3 + Wallpaper Engine Ready)  
-**Core Engine:** [`digital-rain-canvas`](https://github.com) (`v1.1.0+`)  
+**Core Engine:** [`digital-rain-canvas`](https://github.com/Dziamid-Harbatsevich/digital-rain-canvas/) (`v1.1.0+`)  
 **Stack:** Zero-Dependency Vanilla TypeScript + Native Browser ES Modules (`ES2022` / `nodenext`) + Modern CSS  
 
 ---
