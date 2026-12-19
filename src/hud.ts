@@ -259,6 +259,7 @@ export function initHud(
           <button type="button" data-widget="clock">${state.widgets.clock ? 'Clock ✓' : 'Clock'}</button>
           <button type="button" data-widget="search">${state.widgets.search ? 'Search ✓' : 'Search'}</button>
           <button type="button" data-widget="dock">${state.widgets.dock ? 'Dock ✓' : 'Dock'}</button>
+          <button type="button" data-widget="scratchpad">${state.widgets.scratchpad ? 'Notes ✓' : 'Notes'}</button>
         </div>
       </div>
       <div class="hud-row">
@@ -304,7 +305,7 @@ export function initHud(
 
       const widgetBtn = target.closest<HTMLButtonElement>('button[data-widget]');
       if (widgetBtn) {
-        const key = widgetBtn.dataset.widget as 'clock' | 'search' | 'dock' | undefined;
+        const key = widgetBtn.dataset.widget as 'clock' | 'search' | 'dock' | 'scratchpad' | undefined;
         if (key) {
           const current = store.get().widgets;
           store.patch({

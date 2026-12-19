@@ -10,6 +10,7 @@ import { initClockWidget } from './widgets/clock.js';
 import { initSearchWidget } from './widgets/search.js';
 import { initDockWidget } from './widgets/dock.js';
 import { initGuide } from './widgets/guide.js';
+import { initScratchpadWidget } from './widgets/scratchpad.js';
 
 let engine: DigitalRainEngine | null = null;
 let statsEl: HTMLElement | null = null;
@@ -329,6 +330,8 @@ async function bootstrap(): Promise<void> {
   initClockWidget(() => engine, signal);
   initSearchWidget(() => engine, signal);
   initDockWidget(signal);
+  initScratchpadWidget(document.body, () => canvas, signal);
   bindGlobalShortcuts(() => canvas, signal);
 }
-  void bootstrap();
+
+void bootstrap();
