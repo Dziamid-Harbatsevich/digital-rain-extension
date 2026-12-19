@@ -18,7 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com), and this 
 
 ---
 
-## v1.2.0 - 2026-12-19
+## [1.2.0] - 2026-12-19
 
 ### Added
 - **Opt-In Transparent Backdrop Layering (`src/wallpaper-upload.ts`, `src/main.ts`, `src/hud.ts`, `styles/newtab.css`):** Added `Solid (Fast)`, `Radial Vignette` (theme-synced phosphor glow), and `Custom Image` backdrop modes with client-side WebP compression (`2560px` max, stored in `chrome.storage.local`), an adjustable dim scrim slider (`10%`–`85%`), and dynamic `<canvas>` recreation when switching `{ alpha }` compositing.
@@ -31,7 +31,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com), and this 
 
 ---
 
-## v1.1.0 - 2026-12-19
+## [1.1.0] - 2026-12-19
 
 ### Added
 - **Minimalist Pinned Links Dock (`src/widgets/dock.ts`):** Local 8-slot Speed Dial with monochrome SVG glyphs (`github`, `package`, `book`, `terminal`, `globe`) and inline add/remove controls persisted to `chrome.storage.sync` (zero `bookmarks` permission required).
@@ -52,7 +52,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com), and this 
 
 ---
 
-## v1.0.0 - 2026-12-19
+## [1.0.0] - 2026-12-19
 
 ### Added
 - **Core Digital Rain Engine (`digital-rain-canvas` v1.1.0):** Full-viewport 60–120 FPS HTML5 Canvas simulation featuring stateful glyph decay, organic character mutation, parallax depth, tactile cursor repulsion, and click/tap shockwave ripples.
