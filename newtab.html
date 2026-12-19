@@ -1,57 +1,62 @@
 <!doctype html>
-<html lang="en" data-mode="standard">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>New Tab</title>
-  <link rel="icon" type="image/png" sizes="48x48" href="./icons/icon-48.png" />
-  <link rel="stylesheet" href="./styles/newtab.css" />
-  <link rel="stylesheet" href="styles/guide.css" />
-  <script type="module" src="./dist/boot.js"></script>
-</head>
-<body>
-  <canvas id="rain-canvas" tabindex="0" aria-label="Digital rain simulation"></canvas>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>New Tab</title>
+    <script src="dist/boot.js"></script>
+    <link rel="stylesheet" href="styles/newtab.css" />
+    <link rel="stylesheet" href="styles/guide.css" />
+    <link rel="stylesheet" href="styles/scratchpad.css" />
+  </head>
+  <body>
+    <div id="wallpaper-layer" aria-hidden="true"></div>
+    <canvas id="rain-canvas" tabindex="0"></canvas>
 
-  <main id="overlay-root" class="overlay-root">
-    <section id="clock-widget" class="widget clock-widget" aria-label="Clock">
-      <time id="clock-time" class="clock-time">00:00</time>
-      <div id="clock-date" class="clock-date"></div>
+    <div id="stats-hud" hidden></div>
+
+    <main id="overlay-root">
+      <section id="clock-widget" title="Click to emit shockwave ripple">
+        <div id="clock-time"></div>
+        <div id="clock-date"></div>
+      </section>
+
+      <form id="search-widget" autocomplete="off">
+        <input
+          id="search-input"
+          type="text"
+          placeholder="Search, URL, or !bang (/)"
+          aria-label="Search or enter URL"
+        />
+      </form>
+
+      <nav id="dock-widget" aria-label="Pinned links"></nav>
+
+      <button
+        id="hud-toggle"
+        type="button"
+        aria-expanded="false"
+        aria-controls="hud-panel"
+      >
+        Controls
+      </button>
+
+      <aside id="hud-panel" hidden>
+        <div class="hud-row">
+          <h2>Controls</h2>
+          <button id="hud-close" type="button" aria-label="Close controls">Esc</button>
+        </div>
+        <div id="hud-controls"></div>
+      </aside>
+    </main>
+
+    <section id="standby-view" hidden>
+      <div>
+        <p>STANDBY MODE ACTIVE</p>
+        <button id="standby-activate" type="button">Activate Digital Rain</button>
+      </div>
     </section>
 
-    <form id="search-widget" class="widget search-widget" role="search" autocomplete="off">
-      <input
-        id="search-input"
-        type="search"
-        placeholder="Search or !gh, !npm, !mdn, !so, !g... (Press /)"
-        aria-label="Quick search"
-        spellcheck="false"
-      />
-    </form>
-
-    <nav id="dock-widget" class="widget dock-widget" aria-label="Pinned links"></nav>
-  </main>
-
-  <div id="hud-root" class="hud-root">
-    <div id="stats-hud" class="stats-hud" aria-live="off" hidden></div>
-
-    <button id="hud-toggle" class="hud-trigger" type="button" aria-expanded="false" aria-controls="hud-panel">
-      Controls
-    </button>
-
-    <aside id="hud-panel" class="hud-panel" hidden>
-      <div class="hud-header">
-        <h2>Controls</h2>
-        <button id="hud-close" type="button" aria-label="Close controls">Esc</button>
-      </div>
-      <div id="hud-controls" class="hud-body"></div>
-    </aside>
-  </div>
-
-  <section id="standby-view" class="standby-view" hidden>
-    <p>STANDBY MODE ACTIVE</p>
-    <button id="standby-activate" type="button">Activate Digital Rain</button>
-  </section>
-
-  <script type="module" src="./dist/main.js"></script>
-</body>
+    <script type="module" src="dist/main.js"></script>
+  </body>
 </html>

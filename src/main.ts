@@ -10,17 +10,40 @@ import { initClockWidget } from './widgets/clock.js';
 import { initSearchWidget } from './widgets/search.js';
 import { initDockWidget } from './widgets/dock.js';
 import { initGuide } from './widgets/guide.js';
+import { initScratchpadWidget } from './widgets/scratchpad.js';
+import { initWallpaperBridge, isWallpaperMode } from './wallpaper.js';
 
 let engine: DigitalRainEngine | null = null;
 let statsEl: HTMLElement | null = null;
 let hoverWakeTimer: number | null = null;
+let activeTransparent = false;
+
+function isSafeImageDataUrl(value: string): boolean {
+  return /^data:image\/[a-z0-9.+-]+;base64,[a-z0-9+/=]+$/i.test(value);
+}
+
+function hasBlockingOverlayOpen(): boolean {
+  const hudPanel = document.getElementById('hud-panel');
+  if (hudPanel && !hudPanel.hidden) return true;
+  const scratchpadDrawer = document.getElementById('scratchpad-drawer');
+  if (scratchpadDrawer && !scratchpadDrawer.hidden) return true;
+  const guideBackdrop = document.querySelector<HTMLElement>('.dre-guide-backdrop');
+  if (guideBackdrop && !guideBackdrop.hidden) return true;
+  return false;
+}
 
 function wakeHoverReveal(): void {
   if (store.get().interfaceMode !== 'hover') return;
   document.documentElement.dataset.hoverActive = 'true';
-  if (hoverWakeTimer !== null) window.clearTimeout(hoverWakeTimer);
+  if (hoverWakeTimer !== null) {
+    window.clearTimeout(hoverWakeTimer);
+    hoverWakeTimer = null;
+  }
+  if (hasBlockingOverlayOpen()) return;
   hoverWakeTimer = window.setTimeout(() => {
-    delete document.documentElement.dataset.hoverActive;
+    if (!hasBlockingOverlayOpen()) {
+      delete document.documentElement.dataset.hoverActive;
+    }
     hoverWakeTimer = null;
   }, 3000);
 }
@@ -55,14 +78,52 @@ function resolveActiveChars(state: SyncSettings): string {
   return state.charset;
 }
 
+function isTransparentMode(state: SyncSettings): boolean {
+  if (state.backgroundMode === 'vignette') return true;
+  if (state.backgroundMode === 'image') {
+    return isSafeImageDataUrl(store.getLocalAssets().customWallpaperDataUrl);
+  }
+  return false;
+}
+
+function replaceCanvasElement(oldCanvas: HTMLCanvasElement): HTMLCanvasElement {
+  const freshCanvas = oldCanvas.cloneNode(false) as HTMLCanvasElement;
+  oldCanvas.replaceWith(freshCanvas);
+  return freshCanvas;
+}
+
+function syncBackgroundLayer(state: SyncSettings): void {
+  const root = document.documentElement;
+  const layer = document.getElementById('wallpaper-layer');
+  const rawUrl = store.getLocalAssets().customWallpaperDataUrl;
+  const safeUrl = isSafeImageDataUrl(rawUrl) ? rawUrl : '';
+  const effectiveMode =
+    state.backgroundMode === 'image' && safeUrl.length === 0 ? 'solid' : state.backgroundMode;
+
+  root.dataset.bgMode = effectiveMode;
+  root.style.setProperty('--wallpaper-dim', String(state.wallpaperDim));
+
+  document.getElementById('dr-boot-wallpaper-style')?.remove();
+
+  if (!layer) return;
+
+  if (effectiveMode === 'image' && safeUrl.length > 0) {
+    layer.style.backgroundImage = `url("${safeUrl}")`;
+  } else {
+    layer.style.backgroundImage = '';
+  }
+}
+
 function mountEngine(canvas: HTMLCanvasElement, state: SyncSettings): void {
   if (engine) return;
+  activeTransparent = isTransparentMode(state);
 
   engine = createDigitalRain(canvas, {
     theme: resolveActiveTheme(state),
     speed: state.speed,
     density: state.density,
     backgroundColor: state.backgroundColor,
+    transparent: activeTransparent,
     pauseOffscreen: true,
     respectReducedMotion: true,
     config: {
@@ -104,7 +165,7 @@ function syncLayoutAttributes(state: SyncSettings): void {
   }
 }
 
-function bindGlobalShortcuts(canvas: HTMLCanvasElement, signal: AbortSignal): void {
+function bindGlobalShortcuts(getCanvas: () => HTMLCanvasElement, signal: AbortSignal): void {
   window.addEventListener('pointermove', wakeHoverReveal, { passive: true, signal });
 
   signal.addEventListener('abort', () => {
@@ -114,9 +175,10 @@ function bindGlobalShortcuts(canvas: HTMLCanvasElement, signal: AbortSignal): vo
     }
   });
 
-  canvas.addEventListener(
+  document.addEventListener(
     'dblclick',
-    () => {
+    (event: MouseEvent) => {
+      if (event.target !== getCanvas()) return;
       const current = store.get().interfaceMode;
       store.patch({ interfaceMode: current === 'zen' ? 'standard' : 'zen' });
     },
@@ -136,7 +198,7 @@ function bindGlobalShortcuts(canvas: HTMLCanvasElement, signal: AbortSignal): vo
     { signal },
   );
 
-  window.addEventListener(
+    window.addEventListener(
     'keydown',
     (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
@@ -156,7 +218,7 @@ function bindGlobalShortcuts(canvas: HTMLCanvasElement, signal: AbortSignal): vo
       if (isTyping) {
         if (event.key === 'Escape') {
           target.blur();
-          canvas.focus();
+          getCanvas().focus();
         }
         return;
       }
@@ -178,11 +240,70 @@ function bindGlobalShortcuts(canvas: HTMLCanvasElement, signal: AbortSignal): vo
           hudPanel.hidden = true;
           hudToggle?.setAttribute('aria-expanded', 'false');
         }
-        canvas.focus();
+        getCanvas().focus();
       }
     },
     { signal },
   );
+}
+
+async function bootstrapWallpaperScene(
+  initialCanvas: HTMLCanvasElement,
+  signal: AbortSignal,
+): Promise<void> {
+  let canvas = initialCanvas;
+  const clockEl = document.getElementById('clock-widget');
+  if (clockEl) clockEl.hidden = true;
+
+  const wpState = initWallpaperBridge(
+    () => engine,
+    (next) => {
+      const nextTransparent = next.backgroundMode === 'vignette';
+      document.documentElement.dataset.bgMode = next.backgroundMode;
+      if (clockEl) clockEl.hidden = !next.showClock;
+
+      if (nextTransparent !== activeTransparent) {
+        unmountEngine();
+        canvas = replaceCanvasElement(canvas);
+        activeTransparent = nextTransparent;
+        engine = createDigitalRain(canvas, {
+          theme:
+            next.theme === 'Custom'
+              ? { name: 'Custom', ...next.customTheme }
+              : next.theme,
+          speed: next.speed,
+          density: next.density,
+          backgroundColor: '#000000',
+          transparent: activeTransparent,
+          pauseOffscreen: false,
+          respectReducedMotion: false,
+          config: {
+            chars:
+              next.charset === 'custom' && next.customChars.trim().length > 0
+                ? next.customChars
+                : next.charset,
+          },
+          onThemeChange: applyThemeCssVariables,
+        });
+      }
+    },
+  );
+
+  activeTransparent = wpState.backgroundMode === 'vignette';
+  engine = createDigitalRain(canvas, {
+    theme: wpState.theme,
+    speed: wpState.speed,
+    density: wpState.density,
+    backgroundColor: '#000000',
+    transparent: activeTransparent,
+    pauseOffscreen: false,
+    respectReducedMotion: false,
+    config: { chars: wpState.charset },
+    onThemeChange: applyThemeCssVariables,
+  });
+
+  initClockWidget(() => engine, signal);
+  signal.addEventListener('abort', unmountEngine);
 }
 
 async function bootstrap(): Promise<void> {
@@ -191,13 +312,20 @@ async function bootstrap(): Promise<void> {
 
   window.addEventListener('pagehide', () => controller.abort(), { once: true });
 
-  const canvas = document.getElementById('rain-canvas');
-  if (!(canvas instanceof HTMLCanvasElement)) return;
+  const initialCanvas = document.getElementById('rain-canvas');
+  if (!(initialCanvas instanceof HTMLCanvasElement)) return;
 
+  if (isWallpaperMode()) {
+    await bootstrapWallpaperScene(initialCanvas, signal);
+    return;
+  }
+
+  let canvas = initialCanvas;
   statsEl = document.getElementById('stats-hud');
 
   const initialState = await store.init(signal);
   syncLayoutAttributes(initialState);
+  syncBackgroundLayer(initialState);
 
   if (!initialState.standby) {
     mountEngine(canvas, initialState);
@@ -213,6 +341,7 @@ async function bootstrap(): Promise<void> {
 
   store.subscribe((nextState, changedKeys) => {
     syncLayoutAttributes(nextState);
+    syncBackgroundLayer(nextState);
 
     if (changedKeys.includes('standby')) {
       if (nextState.standby) {
@@ -220,9 +349,18 @@ async function bootstrap(): Promise<void> {
         return;
       }
       mountEngine(canvas, nextState);
+      return;
     }
 
     if (!engine) return;
+
+    const nextTransparent = isTransparentMode(nextState);
+    if (nextTransparent !== activeTransparent) {
+      unmountEngine();
+      canvas = replaceCanvasElement(canvas);
+      mountEngine(canvas, nextState);
+      return;
+    }
 
     if (changedKeys.includes('theme') || changedKeys.includes('customTheme')) {
       engine.setTheme(resolveActiveTheme(nextState));
@@ -238,6 +376,20 @@ async function bootstrap(): Promise<void> {
     }
     if (changedKeys.includes('backgroundColor')) {
       engine.setBackgroundColor(nextState.backgroundColor);
+    }
+  }, signal);
+
+  store.subscribeLocalAssets((_nextAssets, changedLocalKeys) => {
+    if (!changedLocalKeys.includes('customWallpaperDataUrl')) return;
+    const currentState = store.get();
+    syncBackgroundLayer(currentState);
+
+    if (!engine) return;
+    const nextTransparent = isTransparentMode(currentState);
+    if (nextTransparent !== activeTransparent) {
+      unmountEngine();
+      canvas = replaceCanvasElement(canvas);
+      mountEngine(canvas, currentState);
     }
   }, signal);
 
@@ -264,7 +416,8 @@ async function bootstrap(): Promise<void> {
   initClockWidget(() => engine, signal);
   initSearchWidget(() => engine, signal);
   initDockWidget(signal);
-  bindGlobalShortcuts(canvas, signal);
+  initScratchpadWidget(document.body, () => canvas, signal);
+  bindGlobalShortcuts(() => canvas, signal);
 }
 
 void bootstrap();

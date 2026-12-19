@@ -1,6 +1,7 @@
 import {
   DEFAULT_LOCAL_ASSETS,
   DEFAULT_SYNC_SETTINGS,
+  LOCAL_STORAGE_KEY,
   loadLocalAssets,
   loadSyncSettings,
   saveLocalAssets,
@@ -11,6 +12,10 @@ import {
 } from './storage.js';
 
 export type StateListener = (state: SyncSettings, changedKeys: Array<keyof SyncSettings>) => void;
+export type LocalAssetsListener = (
+  assets: LocalAssets,
+  changedKeys: Array<keyof LocalAssets>,
+) => void;
 
 interface SyncBroadcastMessage {
   sourceId: string;
@@ -24,6 +29,7 @@ export class AppStateStore {
   private state: SyncSettings = { ...DEFAULT_SYNC_SETTINGS };
   private localAssets: LocalAssets = { ...DEFAULT_LOCAL_ASSETS };
   private listeners = new Set<StateListener>();
+  private localListeners = new Set<LocalAssetsListener>();
   private channel: BroadcastChannel | null = null;
   private readonly tabId = crypto.randomUUID();
   private persistTimer: number | null = null;
@@ -53,6 +59,35 @@ export class AppStateStore {
       });
     }
 
+    if (typeof chrome !== 'undefined' && chrome.storage?.onChanged) {
+      const handleStorageChanged = (
+        changes: Record<string, chrome.storage.StorageChange>,
+        areaName: string,
+      ) => {
+        if (areaName !== 'local' || !changes[LOCAL_STORAGE_KEY]) return;
+
+        const nextRaw = changes[LOCAL_STORAGE_KEY].newValue as Partial<LocalAssets> | undefined;
+        const nextAssets: LocalAssets = {
+          ...DEFAULT_LOCAL_ASSETS,
+          ...(nextRaw ?? {}),
+        };
+
+        const changedLocalKeys = (Object.keys(nextAssets) as Array<keyof LocalAssets>).filter(
+          (key) => this.localAssets[key] !== nextAssets[key],
+        );
+
+        if (changedLocalKeys.length === 0) return;
+
+        this.localAssets = nextAssets;
+        this.notifyLocal(changedLocalKeys);
+      };
+
+      chrome.storage.onChanged.addListener(handleStorageChanged);
+      signal?.addEventListener('abort', () => {
+        chrome.storage.onChanged.removeListener(handleStorageChanged);
+      });
+    }
+
     return this.state;
   }
 
@@ -67,6 +102,13 @@ export class AppStateStore {
   subscribe(listener: StateListener, signal?: AbortSignal): () => void {
     this.listeners.add(listener);
     const unsubscribe = () => this.listeners.delete(listener);
+    signal?.addEventListener('abort', unsubscribe);
+    return unsubscribe;
+  }
+
+  subscribeLocalAssets(listener: LocalAssetsListener, signal?: AbortSignal): () => void {
+    this.localListeners.add(listener);
+    const unsubscribe = () => this.localListeners.delete(listener);
     signal?.addEventListener('abort', unsubscribe);
     return unsubscribe;
   }
@@ -90,10 +132,18 @@ export class AppStateStore {
   }
 
   async updateLocalAssets(partial: Partial<LocalAssets>): Promise<void> {
+    const changedKeys = (Object.keys(partial) as Array<keyof LocalAssets>).filter(
+      (key) => this.localAssets[key] !== partial[key],
+    );
+
+    if (changedKeys.length === 0) return;
+
     this.localAssets = {
       ...this.localAssets,
       ...partial,
     };
+
+    this.notifyLocal(changedKeys);
     await saveLocalAssets(this.localAssets);
   }
 
@@ -120,6 +170,12 @@ export class AppStateStore {
   private notify(changedKeys: Array<keyof SyncSettings>): void {
     for (const listener of this.listeners) {
       listener(this.state, changedKeys);
+    }
+  }
+
+  private notifyLocal(changedKeys: Array<keyof LocalAssets>): void {
+    for (const listener of this.localListeners) {
+      listener(this.localAssets, changedKeys);
     }
   }
 

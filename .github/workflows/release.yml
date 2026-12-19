@@ -23,25 +23,64 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Setup Node.js 24
+      - name: Setup Latest Node.js LTS
         uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version: 'lts/*'
           cache: 'npm'
 
       - name: Install dependencies
         run: npm ci
 
+      - name: Verify Tag & Manifest Versions Match
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          PKG_VERSION=$(node -p "require('./package.json').version")
+          MANIFEST_VERSION=$(node -p "require('./manifest.json').version")
+          if [ "$TAG_VERSION" != "$PKG_VERSION" ] || [ "$TAG_VERSION" != "$MANIFEST_VERSION" ]; then
+            echo "Version mismatch: tag=$TAG_VERSION package.json=$PKG_VERSION manifest.json=$MANIFEST_VERSION"
+            exit 1
+          fi
+
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Build & Package ZIP archives
+      - name: Build & Package Release Archives
         run: npm run package
+
+      - name: Extract Release Notes from CHANGELOG.md
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const version = process.env.RAW_TAG.replace(/^v/, "");
+            const md = fs.readFileSync("CHANGELOG.md", "utf8");
+            const escaped = version.replace(/\./g, "\\.");
+            const re = new RegExp(`^## \\[${escaped}\\][^\\n]*\\n([\\s\\S]*?)(?=^## \\[|$)`, "m");
+            const match = md.match(re);
+            if (!match || !match[1].trim()) {
+              console.error(`Missing or empty CHANGELOG.md section for [${version}]`);
+              process.exit(1);
+            }
+            fs.writeFileSync("RELEASE_NOTES.md", match[1].trim() + "\n");
+          '
+        env:
+          RAW_TAG: ${{ github.ref_name }}
+
+      - name: Upload PR Build Artifacts
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v5
+        with:
+          name: digital-rain-extension-pr-artifacts
+          path: release/*.zip
+          retention-days: 7
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v3
         with:
-          generate_release_notes: true
+          name: Digital Rain New Tab ${{ github.ref_name }}
+          body_path: RELEASE_NOTES.md
           files: |
             release/*.zip

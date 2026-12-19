@@ -7,7 +7,7 @@ import { deflateRawSync } from 'node:zlib';
 execSync('npm run build', { stdio: 'inherit' });
 
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
-const version = pkg.version || '1.0.0';
+const version = pkg.version || '1.2.0';
 
 const crcTable = new Uint32Array(256);
 for (let n = 0; n < 256; n++) {
@@ -31,7 +31,7 @@ function toDosTimeDate(date) {
   const dosTime =
     ((date.getHours() & 0x1f) << 11) |
     ((date.getMinutes() & 0x3f) << 5) |
-    ((Math.floor(date.getSeconds() / 2)) & 0x1f);
+    (Math.floor(date.getSeconds() / 2) & 0x1f);
   const dosDate =
     (((year - 1980) & 0x7f) << 9) |
     (((date.getMonth() + 1) & 0x0f) << 5) |
@@ -46,7 +46,7 @@ function buildZip(entries) {
 
   for (const entry of entries) {
     const nameBuf = Buffer.from(entry.zipPath, 'utf8');
-    const rawData = readFileSync(entry.diskPath);
+    const rawData = entry.buffer ?? readFileSync(entry.diskPath);
     const compressed = deflateRawSync(rawData, { level: 9 });
     const checksum = crc32(rawData);
     const { dosTime, dosDate } = toDosTimeDate(entry.mtime);
@@ -136,6 +136,7 @@ function collectEntries(targets, filterFn = () => true) {
 }
 
 mkdirSync('release', { recursive: true });
+const now = new Date();
 
 // 1. Store Extension Package (Chrome Web Store, Edge Add-ons, Firefox AMO)
 const mv3Targets = Array.of('manifest.json', 'newtab.html', 'dist', 'styles', 'vendor', 'icons');
@@ -161,5 +162,114 @@ const sourceEntries = collectEntries(sourceTargets);
 const sourceZipPath = `release/digital-rain-extension-v${version}-source.zip`;
 writeFileSync(sourceZipPath, buildZip(sourceEntries));
 
+// 3. Steam Wallpaper Engine Web Scene Package
+const wallpaperProject = {
+  title: 'Digital Rain Canvas',
+  description:
+    'Hardware-accelerated HTML5 Canvas digital rain simulation with interactive pointer ripples and customizable themes.',
+  file: 'newtab.html?mode=wallpaper',
+  preview: 'icons/icon-128.png',
+  type: 'web',
+  version: 1,
+  general: {
+    properties: {
+      theme: {
+        order: 1,
+        text: 'Color Theme',
+        type: 'combo',
+        value: 'Classic',
+        options: [
+          { label: 'Classic', value: 'Classic' },
+          { label: 'Cyber', value: 'Cyber' },
+          { label: 'Amber', value: 'Amber' },
+          { label: 'Crimson', value: 'Crimson' },
+          { label: 'Custom', value: 'Custom' },
+        ],
+      },
+      customtrail: {
+        order: 2,
+        text: 'Custom Trail Color',
+        type: 'color',
+        value: '0 1 0.27',
+        condition: "theme.value == 'Custom'",
+      },
+      customhead: {
+        order: 3,
+        text: 'Custom Head Color',
+        type: 'color',
+        value: '0.82 1 0.86',
+        condition: "theme.value == 'Custom'",
+      },
+      customhover: {
+        order: 4,
+        text: 'Custom Hover Color',
+        type: 'color',
+        value: '1 1 1',
+        condition: "theme.value == 'Custom'",
+      },
+      speed: {
+        order: 5,
+        text: 'Fall Speed',
+        type: 'slider',
+        min: 1.5,
+        max: 14,
+        value: 5.4,
+      },
+      density: {
+        order: 6,
+        text: 'Glyph Size (px)',
+        type: 'slider',
+        min: 10,
+        max: 24,
+        value: 14,
+      },
+      charset: {
+        order: 7,
+        text: 'Character Set',
+        type: 'combo',
+        value: 'katakana',
+        options: [
+          { label: 'Katakana', value: 'katakana' },
+          { label: 'Binary', value: 'binary' },
+          { label: 'Hex', value: 'hex' },
+          { label: 'Symbols', value: 'symbols' },
+          { label: 'Custom', value: 'custom' },
+        ],
+      },
+      customchars: {
+        order: 8,
+        text: 'Custom Characters',
+        type: 'textinput',
+        value: '',
+        condition: "charset.value == 'custom'",
+      },
+      vignette: {
+        order: 9,
+        text: 'Radial Vignette Glow',
+        type: 'bool',
+        value: false,
+      },
+      showclock: {
+        order: 10,
+        text: 'Show Monospace Clock',
+        type: 'bool',
+        value: false,
+      },
+    },
+  },
+};
+
+const wallpaperEntries = [
+  ...collectEntries(Array.of('newtab.html', 'dist', 'styles', 'vendor', 'icons'), (rel) => !rel.endsWith('.map')),
+  {
+    zipPath: 'project.json',
+    buffer: Buffer.from(`${JSON.stringify(wallpaperProject, null, 2)}\n`, 'utf8'),
+    mtime: now,
+  },
+];
+const wallpaperZipPath = `release/digital-rain-extension-v${version}-wallpaper.zip`;
+writeFileSync(wallpaperZipPath, buildZip(wallpaperEntries));
+
 console.log(`Packaged ${mv3ZipPath} (${mv3Entries.length} files)`);
 console.log(`Packaged ${sourceZipPath} (${sourceEntries.length} files)`);
+console.log(`Packaged ${wallpaperZipPath} (${wallpaperEntries.length} files)`);

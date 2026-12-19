@@ -101,6 +101,11 @@ export async function initGuide(
           label: 'Toggle This Guide',
           detail: 'Open or close this quick reference from anywhere on the page.',
         },
+        {
+          keys: ['N'],
+          label: 'Quick Scratchpad',
+          detail: 'Slide-over local notes drawer with Tab indent & cross-tab sync.',
+        },
       ],
     },
   ];
