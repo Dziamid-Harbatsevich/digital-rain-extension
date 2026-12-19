@@ -1,7 +1,8 @@
 {
   "name": "digital-rain-extension",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
+  "license": "MIT",
   "description": "Zero-dependency Manifest V3 New Tab browser extension and Wallpaper Engine scene powered by the digital-rain-canvas HTML5 Canvas engine. Features native ES2022 modules, sub-5ms cold boot, tiered cross-device sync, a Matrix clock with hourly ripples, bang-enabled quick search, and Hover-Reveal / Zen modes.",
   "type": "module",
   "scripts": {
