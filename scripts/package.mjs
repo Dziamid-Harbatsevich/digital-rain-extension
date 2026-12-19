@@ -251,7 +251,7 @@ const wallpaperProject = {
       },
       showclock: {
         order: 10,
-        text: 'Show Matrix Clock',
+        text: 'Show Monospace Clock',
         type: 'bool',
         value: false,
       },

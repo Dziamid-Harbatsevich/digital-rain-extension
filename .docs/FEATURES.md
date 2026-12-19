@@ -94,7 +94,7 @@ digital-rain-extension/
 
 ## 4. New Tab Daily Driver Widgets
 
-### 4.1 Matrix Digital Clock & Date (`src/widgets/clock.ts`)
+### 4.1 Monospace Digital Clock & Date (`src/widgets/clock.ts`)
 - Monospace `HH:MM` clock (with optional `SS` seconds and `12h / 24h` format toggle) plus localized date subtitle.
 - Detonates a shockwave (`rain.triggerRipple(x, y)`) centered behind the clock on click and at the top of every hour, while pausing its 1-second interval when the tab is hidden.
 
@@ -138,6 +138,6 @@ digital-rain-extension/
 
 ## 7. Phased Release Roadmap
 
-- **`v1.0.0` (Released):** Core MV3 New Tab extension, synchronous `boot.ts`, tiered `sync`/`local` storage, `BroadcastChannel` multi-tab sync, Matrix Clock with hourly ripples, Quick-Search bar with 16 bangs & internal URL routing, Standard / Hover-Reveal / Zen modes, Standby Mode, icon generator, and release packager.
+- **`v1.0.0` (Released):** Core MV3 New Tab extension, synchronous `boot.ts`, tiered `sync`/`local` storage, `BroadcastChannel` multi-tab sync, Monospace Clock with hourly ripples, Quick-Search bar with 16 bangs & internal URL routing, Standard / Hover-Reveal / Zen modes, Standby Mode, icon generator, and release packager.
 - **`v1.1.0` (Current):** Minimalist Pinned Links Dock (8 slots), Custom 3-Color RGB Theme Builder, Custom Glyph Pool input, One-Click Focus Presets, Typing Charset Shift, Global `Alt + Shift + D` self-focused tab shortcut, expanded HUD widget/clock/search controls, and Quick-Start & Power-User Guide (`?`).
 - **`v1.2.0` (Next):** Opt-in `transparent: true` background layering (CSS radial vignette + compressed local image in `chrome.storage.local`), Quick Scratchpad Drawer (`N`), and Wallpaper Engine bridge (`?mode=wallpaper` + `project.json` packager).

@@ -17,7 +17,7 @@ A zero-dependency Manifest V3 New Tab browser extension powered by the [`digital
   - View live FPS/frame-time telemetry, export `1200×630` PNG snapshots, open the **Quick Workflow Guide**, or enable **Standby Mode**.
 - **Minimalist Pinned Links Dock (`v1.1.0`):** Up to 8 local shortcuts with monochrome SVG glyphs and inline add/remove controls stored in `chrome.storage.sync`.
 - **Quick-Start & Power-User Guide (`v1.1.0`):** Dismissible first-run hint pill (`chrome.storage.local`) and interactive `?` shortcut modal with one-click bang trials.
-- **Matrix Digital Clock:** Monospace `HH:MM` clock and date readout that detonates a shockwave ripple (`triggerRipple()`) on click and at the top of every hour, pausing background timers when tabs are hidden.
+- **Monospace Digital Clock:** Monospace `HH:MM` clock and date readout that detonates a shockwave ripple (`triggerRipple()`) on click and at the top of every hour, pausing background timers when tabs are hidden.
 - **Developer Quick-Search Bar:** Focused on demand (`/` or `Ctrl/Cmd + K`) or opened in a self-focused tab via `Alt + Shift + D`. Supports direct URLs, internal browser schemes, and 16 developer bangs (`!gh`, `!gl`, `!so`, `!npm`, `!pkg`, `!crates`, `!pypi`, `!composer`, `!mdn`, `!caniuse`, `!rfc`, `!g`, `!ddg`, `!p`, `!yt`, `!w`) with both query and zero-argument home navigation.
 - **Multi-Tab Live Sync & Visibility Modes:** Syncs settings live across open tabs via `BroadcastChannel` and supports **Standard**, **Hover-Reveal**, and **Zen Mode (`H`)**.
 

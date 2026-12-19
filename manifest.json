@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Digital Rain New Tab",
   "version": "1.2.0",
-  "description": "High-DPI HTML5 Canvas digital rain simulation for your New Tab page with a Matrix clock, developer bang search, and Zen mode.",
+  "description": "High-DPI HTML5 Canvas digital rain simulation for your New Tab page with a Monospace clock, developer bang search, and Zen mode.",
   "permissions": [
     "storage"
   ],

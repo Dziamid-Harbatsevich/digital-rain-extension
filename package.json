@@ -3,7 +3,7 @@
   "version": "1.2.0",
   "private": true,
   "license": "MIT",
-  "description": "Zero-dependency Manifest V3 New Tab browser extension and Wallpaper Engine scene powered by the digital-rain-canvas HTML5 Canvas engine. Features native ES2022 modules, sub-5ms cold boot, tiered cross-device sync, a Matrix clock with hourly ripples, bang-enabled quick search, pinned links dock, custom RGB themes, and Hover-Reveal / Zen modes.",
+  "description": "Zero-dependency Manifest V3 New Tab browser extension and Wallpaper Engine scene powered by the digital-rain-canvas HTML5 Canvas engine. Features native ES2022 modules, sub-5ms cold boot, tiered cross-device sync, a Monospace clock with hourly ripples, bang-enabled quick search, pinned links dock, custom RGB themes, and Hover-Reveal / Zen modes.",
   "type": "module",
   "scripts": {
     "icons": "node scripts/generate-icons.mjs",

@@ -8,7 +8,7 @@ Shared submission copy, permission justifications, privacy disclosures, and stor
 
 - **Extension Name:** Digital Rain New Tab
 - **Short Summary (≤ 132 chars):**
-  > High-DPI HTML5 Canvas digital rain simulation for your New Tab page with a Matrix clock, developer bang search, and Zen mode.
+  > High-DPI HTML5 Canvas digital rain simulation for your New Tab page with a Monospace clock, developer bang search, and Zen mode.
 - **Category:** Productivity / Appearance & Themes
 - **Primary Language:** English
 - **Homepage / Source Repository:** `https://github.com/Dziamid-Harbatsevich/digital-rain-extension/`
@@ -58,7 +58,7 @@ Shared submission copy, permission justifications, privacy disclosures, and stor
 - **Visual Assets Required:**
   - Store Icon: `128×128` PNG (`icons/icon-128.png`)
   - Screenshots (`1280×800` PNG):
-    1. Standard Mode (`Classic` theme + Matrix clock + search bar + pinned dock)
+    1. Standard Mode (`Classic` theme + Monospace clock + search bar + pinned dock)
     2. Extended Controls HUD open (`Cyber` / `Amber` theme + telemetry)
     3. Quick Workflow Guide (`?` shortcut modal)
     4. Zen Mode (`H`) pure full-bleed digital rain
