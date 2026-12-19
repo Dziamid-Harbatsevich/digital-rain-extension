@@ -5,6 +5,7 @@
     "moduleResolution": "nodenext",
     "rootDir": "src",
     "outDir": "dist",
+    "sourceMap": true,
     "strict": true,
     "exactOptionalPropertyTypes": true,
     "noUncheckedIndexedAccess": true,
