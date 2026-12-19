@@ -6,11 +6,13 @@ import {
 import type { DigitalRainEngine } from '../vendor/digital-rain-canvas/engine.js';
 import { store } from './state.js';
 import type {
+  BackgroundMode,
   CustomThemeColors,
   InterfaceMode,
   SearchEngineId,
   SyncSettings,
 } from './storage.js';
+import { compressWallpaperFile } from './wallpaper-upload.js';
 
 const CHARSET_OPTIONS = [
   { id: 'katakana', label: 'Katakana' },
@@ -31,6 +33,12 @@ const SEARCH_ENGINE_OPTIONS: Array<{ id: SearchEngineId; label: string }> = [
   { id: 'duckduckgo', label: 'DuckDuckGo' },
   { id: 'brave', label: 'Brave' },
   { id: 'perplexity', label: 'Perplexity' },
+];
+
+const BG_MODE_OPTIONS: Array<{ id: BackgroundMode; label: string }> = [
+  { id: 'solid', label: 'Solid (Fast)' },
+  { id: 'vignette', label: 'Radial Vignette' },
+  { id: 'image', label: 'Custom Image' },
 ];
 
 interface FocusPreset {
@@ -109,11 +117,16 @@ export function initHud(
 
   const render = () => {
     const activeEl = document.activeElement;
-    if (activeEl instanceof HTMLInputElement && container.contains(activeEl)) {
+    if (
+      activeEl instanceof HTMLInputElement &&
+      activeEl.type !== 'range' &&
+      container.contains(activeEl)
+    ) {
       return;
     }
 
     const state = store.get();
+    const hasCustomImage = store.getLocalAssets().customWallpaperDataUrl.length > 0;
     const currentSpeedLabel =
       SPEED_PRESETS.find((p) => p.value === state.speed)?.label ?? `${state.speed}x`;
     const currentDensityLabel =
@@ -124,6 +137,8 @@ export function initHud(
       MODE_OPTIONS.find((m) => m.id === state.interfaceMode)?.label ?? state.interfaceMode;
     const currentEngineLabel =
       SEARCH_ENGINE_OPTIONS.find((e) => e.id === state.searchEngine)?.label ?? state.searchEngine;
+    const currentBgLabel =
+      BG_MODE_OPTIONS.find((b) => b.id === state.backgroundMode)?.label ?? state.backgroundMode;
 
     const presetsHtml = FOCUS_PRESETS.map(
       (preset) => `<button type="button" data-preset="${preset.id}">${preset.label}</button>`,
@@ -144,6 +159,36 @@ export function initHud(
           <label class="hud-color-item">
             <span>Hover</span>
             <input type="color" data-color-key="hover" value="${rgbToHex(state.customTheme.hover)}" />
+          </label>
+        </div>
+      `
+        : '';
+
+    const customImageHtml =
+      state.backgroundMode === 'image'
+        ? `
+        <div class="hud-subpanel hud-wallpaper-panel">
+          <div class="hud-wallpaper-actions">
+            <label class="hud-file-btn">
+              <span>${hasCustomImage ? 'Replace Image' : 'Upload Image'}</span>
+              <input type="file" accept="image/*" data-input="wallpaper-file" hidden />
+            </label>
+            ${
+              hasCustomImage
+                ? `<button type="button" data-action="clear-wallpaper">Clear</button>`
+                : ''
+            }
+          </div>
+          <label class="hud-slider-item">
+            <span>Dim (${Math.round(state.wallpaperDim * 100)}%)</span>
+            <input
+              type="range"
+              min="0.1"
+              max="0.85"
+              step="0.05"
+              data-input="wallpaper-dim"
+              value="${state.wallpaperDim}"
+            />
           </label>
         </div>
       `
@@ -175,6 +220,11 @@ export function initHud(
         <button type="button" data-action="cycle-theme">${state.theme}</button>
       </div>
       ${customThemeHtml}
+      <div class="hud-row">
+        <span>Backdrop</span>
+        <button type="button" data-action="cycle-bg-mode">${currentBgLabel}</button>
+      </div>
+      ${customImageHtml}
       <div class="hud-row">
         <span>Charset</span>
         <button type="button" data-action="cycle-charset">${currentCharsetLabel}</button>
@@ -277,6 +327,14 @@ export function initHud(
         const names = [...THEMES.map((t) => t.name), 'Custom'];
         const nextTheme = names[(names.indexOf(state.theme) + 1) % names.length];
         if (nextTheme) store.patch({ theme: nextTheme });
+      } else if (action === 'cycle-bg-mode') {
+        const idx = BG_MODE_OPTIONS.findIndex((b) => b.id === state.backgroundMode);
+        const next = BG_MODE_OPTIONS[(idx + 1) % BG_MODE_OPTIONS.length];
+        if (next) store.patch({ backgroundMode: next.id });
+      } else if (action === 'clear-wallpaper') {
+        void store.updateLocalAssets({ customWallpaperDataUrl: '' }).then(() => {
+          store.patch({ backgroundMode: 'solid' });
+        });
       } else if (action === 'cycle-charset') {
         const idx = CHARSET_OPTIONS.findIndex((c) => c.id === state.charset);
         const next = CHARSET_OPTIONS[(idx + 1) % CHARSET_OPTIONS.length];
@@ -340,7 +398,38 @@ export function initHud(
 
       if (target.dataset.input === 'custom-chars') {
         store.patch({ customChars: target.value });
+        return;
       }
+
+      if (target.dataset.input === 'wallpaper-dim') {
+        const dim = Number.parseFloat(target.value);
+        if (!Number.isNaN(dim)) {
+          store.patch({ wallpaperDim: dim });
+        }
+      }
+    },
+    { signal },
+  );
+
+  container.addEventListener(
+    'change',
+    (event: Event) => {
+      const target = event.target;
+      if (!(target instanceof HTMLInputElement) || target.dataset.input !== 'wallpaper-file') {
+        return;
+      }
+      const file = target.files?.[0];
+      if (!file) return;
+
+      void compressWallpaperFile(file)
+        .then(async (dataUrl) => {
+          await store.updateLocalAssets({ customWallpaperDataUrl: dataUrl });
+          store.patch({ backgroundMode: 'image' });
+          render();
+        })
+        .catch((err: unknown) => {
+          window.alert(err instanceof Error ? err.message : 'Failed to load wallpaper image.');
+        });
     },
     { signal },
   );

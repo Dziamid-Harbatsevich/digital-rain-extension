@@ -2,6 +2,7 @@
   --dr-trail-rgb: 0, 255, 70;
   --dr-head-rgb: 210, 255, 220;
   --dr-hover-rgb: 255, 255, 255;
+  --wallpaper-dim: 0.45;
 
   --surface-bg: rgba(8, 12, 10, 0.78);
   --surface-bg-elevated: rgba(12, 16, 14, 0.94);
@@ -33,6 +34,53 @@ body {
   color: var(--text-primary);
   font-family: var(--font-mono);
   -webkit-font-smoothing: antialiased;
+}
+
+/* Wallpaper & Vignette Backdrop Layer (above <html> background, behind #rain-canvas) */
+#wallpaper-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background-color: #000000;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+
+/* Canvas Layer */
+#rain-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  outline: none;
+  z-index: 1;
+}
+
+#wallpaper-layer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+:root[data-bg-mode='vignette'] #wallpaper-layer {
+  background: radial-gradient(
+    ellipse at 50% 45%,
+    rgba(var(--dr-trail-rgb), 0.32) 0%,
+    rgba(var(--dr-trail-rgb), 0.12) 48%,
+    #000000 95%
+  );
+}
+
+:root[data-bg-mode='image'] #wallpaper-layer::after {
+  background: rgba(0, 0, 0, var(--wallpaper-dim, 0.45));
+}
+
+:root[data-standby='true'] #wallpaper-layer {
+  display: none;
 }
 
 /* Canvas Layer */
@@ -296,6 +344,11 @@ body {
   box-shadow: 0 20px 48px rgba(0, 0, 0, 0.68);
 }
 
+#hud-panel h2 {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
 .hud-row {
   display: flex;
   justify-content: space-between;
@@ -374,6 +427,47 @@ body {
   font-size: 0.75rem;
 }
 
+/* HUD Wallpaper & Vignette Controls */
+.hud-wallpaper-panel {
+  flex-direction: column;
+}
+
+.hud-wallpaper-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.hud-file-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid var(--surface-border-subtle);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-primary);
+  font-size: 0.74rem;
+  cursor: pointer;
+}
+
+.hud-file-btn:hover {
+  border-color: rgb(var(--dr-head-rgb));
+}
+
+.hud-slider-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  font-size: 0.72rem;
+}
+
+.hud-slider-item input[type='range'] {
+  flex: 1;
+  accent-color: rgb(var(--dr-head-rgb));
+}
+
 /* Standby View */
 #standby-view {
   position: fixed;
@@ -383,6 +477,11 @@ body {
   place-items: center;
   text-align: center;
   padding: 2rem;
+}
+
+#standby-view p {
+  letter-spacing: 0.14em;
+  opacity: 0.75;
 }
 
 #standby-activate {
