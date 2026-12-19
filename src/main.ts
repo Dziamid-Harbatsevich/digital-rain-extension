@@ -8,6 +8,7 @@ import { initHud } from './hud.js';
 import type { SyncSettings } from './storage.js';
 import { initClockWidget } from './widgets/clock.js';
 import { initSearchWidget } from './widgets/search.js';
+import { initDockWidget } from './widgets/dock.js';
 
 let engine: DigitalRainEngine | null = null;
 let statsEl: HTMLElement | null = null;
@@ -134,6 +135,7 @@ function bindGlobalShortcuts(canvas: HTMLCanvasElement, signal: AbortSignal): vo
       const isTyping =
         target instanceof HTMLInputElement ||
         target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement ||
         target?.isContentEditable;
 
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
@@ -234,6 +236,7 @@ async function bootstrap(): Promise<void> {
   initHud(() => engine, signal);
   initClockWidget(() => engine, signal);
   initSearchWidget(() => engine, signal);
+  initDockWidget(signal);
   bindGlobalShortcuts(canvas, signal);
 }
 

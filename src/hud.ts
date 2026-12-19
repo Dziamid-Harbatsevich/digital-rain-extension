@@ -5,13 +5,14 @@ import {
 } from '../vendor/digital-rain-canvas/config.js';
 import type { DigitalRainEngine } from '../vendor/digital-rain-canvas/engine.js';
 import { store } from './state.js';
-import type { InterfaceMode } from './storage.js';
+import type { CustomThemeColors, InterfaceMode, SyncSettings } from './storage.js';
 
 const CHARSET_OPTIONS = [
   { id: 'katakana', label: 'Katakana' },
   { id: 'binary', label: 'Binary' },
   { id: 'hex', label: 'Hex' },
   { id: 'symbols', label: 'Symbols' },
+  { id: 'custom', label: 'Custom' },
 ] as const;
 
 const MODE_OPTIONS: Array<{ id: InterfaceMode; label: string }> = [
@@ -19,6 +20,47 @@ const MODE_OPTIONS: Array<{ id: InterfaceMode; label: string }> = [
   { id: 'hover', label: 'Hover-Reveal' },
   { id: 'zen', label: 'Zen (H)' },
 ];
+
+interface FocusPreset {
+  id: string;
+  label: string;
+  patch: Partial<SyncSettings>;
+}
+
+const FOCUS_PRESETS: FocusPreset[] = [
+  {
+    id: 'classic',
+    label: 'Classic',
+    patch: { theme: 'Classic', speed: 5.4, density: 14, charset: 'katakana' },
+  },
+  {
+    id: 'focus',
+    label: 'Focus',
+    patch: { theme: 'Amber', speed: 2.7, density: 18, charset: 'binary' },
+  },
+  {
+    id: 'overdrive',
+    label: 'Overdrive',
+    patch: { theme: 'Cyber', speed: 8.1, density: 12, charset: 'hex' },
+  },
+];
+
+function rgbToHex(rgb: [number, number, number]): string {
+  const toHex = (n: number) => Math.max(0, Math.min(255, n)).toString(16).padStart(2, '0');
+  return `#${toHex(rgb[0])}${toHex(rgb[1])}${toHex(rgb[2])}`;
+}
+
+function hexToRgb(hex: string): [number, number, number] {
+  const clean = hex.replace('#', '');
+  const r = Number.parseInt(clean.slice(0, 2), 16) || 0;
+  const g = Number.parseInt(clean.slice(2, 4), 16) || 0;
+  const b = Number.parseInt(clean.slice(4, 6), 16) || 0;
+  return Array.of(r, g, b) as [number, number, number];
+}
+
+function escapeAttr(value: string): string {
+  return value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
+}
 
 export function initHud(getEngine: () => DigitalRainEngine | null, signal: AbortSignal): void {
   const toggleBtn = document.getElementById('hud-toggle');
@@ -37,8 +79,12 @@ export function initHud(getEngine: () => DigitalRainEngine | null, signal: Abort
   closeBtn.addEventListener('click', () => setOpen(false), { signal });
 
   const render = () => {
+    const activeEl = document.activeElement;
+    if (activeEl instanceof HTMLInputElement && container.contains(activeEl)) {
+      return;
+    }
+
     const state = store.get();
-    const themeNames = [...THEMES.map((t) => t.name), 'Custom'];
     const currentSpeedLabel =
       SPEED_PRESETS.find((p) => p.value === state.speed)?.label ?? `${state.speed}x`;
     const currentDensityLabel =
@@ -48,15 +94,61 @@ export function initHud(getEngine: () => DigitalRainEngine | null, signal: Abort
     const currentModeLabel =
       MODE_OPTIONS.find((m) => m.id === state.interfaceMode)?.label ?? state.interfaceMode;
 
+    const presetsHtml = FOCUS_PRESETS.map(
+      (preset) => `<button type="button" data-preset="${preset.id}">${preset.label}</button>`,
+    ).join('');
+
+    const customThemeHtml =
+      state.theme === 'Custom'
+        ? `
+        <div class="hud-subpanel">
+          <label class="hud-color-item">
+            <span>Trail</span>
+            <input type="color" data-color-key="trail" value="${rgbToHex(state.customTheme.trail)}" />
+          </label>
+          <label class="hud-color-item">
+            <span>Head</span>
+            <input type="color" data-color-key="head" value="${rgbToHex(state.customTheme.head)}" />
+          </label>
+          <label class="hud-color-item">
+            <span>Hover</span>
+            <input type="color" data-color-key="hover" value="${rgbToHex(state.customTheme.hover)}" />
+          </label>
+        </div>
+      `
+        : '';
+
+    const customCharsHtml =
+      state.charset === 'custom'
+        ? `
+        <div class="hud-subpanel">
+          <input
+            type="text"
+            class="hud-text-input"
+            data-input="custom-chars"
+            placeholder="Custom glyphs (e.g. 01АБВXYZ)"
+            maxlength="128"
+            value="${escapeAttr(state.customChars)}"
+          />
+        </div>
+      `
+        : '';
+
     container.innerHTML = `
+      <div class="hud-row">
+        <span>Presets</span>
+        <div class="hud-pill-group">${presetsHtml}</div>
+      </div>
       <div class="hud-row">
         <span>Theme</span>
         <button type="button" data-action="cycle-theme">${state.theme}</button>
       </div>
+      ${customThemeHtml}
       <div class="hud-row">
         <span>Charset</span>
         <button type="button" data-action="cycle-charset">${currentCharsetLabel}</button>
       </div>
+      ${customCharsHtml}
       <div class="hud-row">
         <span>Speed</span>
         <button type="button" data-action="cycle-speed">${currentSpeedLabel}</button>
@@ -68,6 +160,10 @@ export function initHud(getEngine: () => DigitalRainEngine | null, signal: Abort
       <div class="hud-row">
         <span>Interface</span>
         <button type="button" data-action="cycle-mode">${currentModeLabel}</button>
+      </div>
+      <div class="hud-row">
+        <span>Typing Shift</span>
+        <button type="button" data-action="toggle-typing-shift">${state.typingCharsetShift ? 'On' : 'Off'}</button>
       </div>
       <div class="hud-row">
         <span>Telemetry</span>
@@ -88,14 +184,21 @@ export function initHud(getEngine: () => DigitalRainEngine | null, signal: Abort
         <button type="button" data-action="standby">Disable (Off)</button>
       </div>
     `;
-
-    container.dataset.themeNames = JSON.stringify(themeNames);
   };
 
   container.addEventListener(
     'click',
     (event: MouseEvent) => {
-      const btn = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-action]');
+      const target = event.target as HTMLElement;
+
+      const presetBtn = target.closest<HTMLButtonElement>('button[data-preset]');
+      if (presetBtn) {
+        const preset = FOCUS_PRESETS.find((p) => p.id === presetBtn.dataset.preset);
+        if (preset) store.patch(preset.patch);
+        return;
+      }
+
+      const btn = target.closest<HTMLButtonElement>('button[data-action]');
       if (!btn) return;
 
       const state = store.get();
@@ -121,6 +224,8 @@ export function initHud(getEngine: () => DigitalRainEngine | null, signal: Abort
         const idx = MODE_OPTIONS.findIndex((m) => m.id === state.interfaceMode);
         const next = MODE_OPTIONS[(idx + 1) % MODE_OPTIONS.length];
         if (next) store.patch({ interfaceMode: next.id });
+      } else if (action === 'toggle-typing-shift') {
+        store.patch({ typingCharsetShift: !state.typingCharsetShift });
       } else if (action === 'toggle-stats') {
         store.patch({ showStats: !state.showStats });
       } else if (action === 'snapshot') {
@@ -130,6 +235,31 @@ export function initHud(getEngine: () => DigitalRainEngine | null, signal: Abort
       } else if (action === 'standby') {
         setOpen(false);
         store.patch({ standby: true });
+      }
+    },
+    { signal },
+  );
+
+  container.addEventListener(
+    'input',
+    (event: Event) => {
+      const target = event.target;
+      if (!(target instanceof HTMLInputElement)) return;
+
+      const colorKey = target.dataset.colorKey as keyof CustomThemeColors | undefined;
+      if (colorKey) {
+        const current = store.get().customTheme;
+        store.patch({
+          customTheme: {
+            ...current,
+            [colorKey]: hexToRgb(target.value),
+          },
+        });
+        return;
+      }
+
+      if (target.dataset.input === 'custom-chars') {
+        store.patch({ customChars: target.value });
       }
     },
     { signal },

@@ -2,17 +2,17 @@ import type { DigitalRainEngine } from '../../vendor/digital-rain-canvas/engine.
 import { store } from '../state.js';
 import type { SearchEngineId } from '../storage.js';
 
-const SEARCH_ENGINES: Record<SearchEngineId, BangTarget> = {
-  google: { base: 'https://www.google.com', path: '/search?q=' },
-  duckduckgo: { base: 'https://duckduckgo.com', path: '/?q=' },
-  brave: { base: 'https://brave.com', path: '/search?q=' },
-  perplexity: { base: 'https://perplexity.ai', path: '/search?q=' },
-};
-
 interface BangTarget {
   base: string;
   path: string;
 }
+
+const SEARCH_ENGINES: Record<SearchEngineId, BangTarget> = {
+  google: { base: 'https://google.com', path: '/search?q=' },
+  duckduckgo: { base: 'https://duckduckgo.com', path: '/?q=' },
+  brave: { base: 'https://brave.com', path: '/search?q=' },
+  perplexity: { base: 'https://perplexity.ai', path: '/search?q=' },
+};
 
 const BANG_ROUTES: Record<string, BangTarget> = {
   // Code & Repositories
@@ -39,6 +39,24 @@ const BANG_ROUTES: Record<string, BangTarget> = {
   '!yt': { base: 'https://youtube.com', path: '/results?search_query=' },
   '!w': { base: 'https://wikipedia.org', path: '/w/index.php?search=' },
 };
+
+const INTERNAL_SCHEMES = Array.of(
+  'chrome://',
+  'about:',
+  'edge://',
+  'brave://',
+  'vivaldi://',
+  'opera://',
+  'firefox://',
+  'chrome-extension://',
+  'moz-extension://',
+  'file://',
+);
+
+function isInternalBrowserUrl(input: string): boolean {
+  const lower = input.toLowerCase();
+  return INTERNAL_SCHEMES.some((scheme) => lower.startsWith(scheme));
+}
 
 function isExplicitUrl(input: string): boolean {
   if (/^https?:\/\//i.test(input)) return true;
@@ -118,11 +136,27 @@ export function initSearchWidget(getEngine: () => DigitalRainEngine | null, sign
       event.preventDefault();
       const query = input.value.trim();
       if (!query) return;
+
+      if (isInternalBrowserUrl(query)) {
+        if (typeof chrome !== 'undefined' && chrome.tabs?.update) {
+          void chrome.tabs.update({ url: query });
+        } else {
+          window.location.assign(query);
+        }
+        return;
+      }
+
       window.location.assign(resolveDestination(query, store.get().searchEngine));
     },
     { signal },
   );
 
   syncVisibility();
+
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('focus') === 'search' && store.get().widgets.search && !store.get().standby) {
+    requestAnimationFrame(() => input.focus({ preventScroll: true }));
+  }
+
   store.subscribe(syncVisibility, signal);
 }

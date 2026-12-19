@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Digital Rain New Tab",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "High-DPI HTML5 Canvas digital rain simulation for your New Tab page with a Matrix clock, developer bang search, and Zen mode.",
   "permissions": [
     "storage"
@@ -10,6 +10,22 @@
     "16": "icons/icon-16.png",
     "48": "icons/icon-48.png",
     "128": "icons/icon-128.png"
+  },
+  "background": {
+    "service_worker": "dist/background.js",
+    "scripts": [
+      "dist/background.js"
+    ],
+    "type": "module"
+  },
+  "commands": {
+    "open-focused-tab": {
+      "suggested_key": {
+        "default": "Alt+Shift+D",
+        "mac": "Alt+Shift+D"
+      },
+      "description": "Open a Digital Rain tab with search bar focused"
+    }
   },
   "chrome_url_overrides": {
     "newtab": "newtab.html"
