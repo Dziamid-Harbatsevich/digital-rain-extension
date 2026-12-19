@@ -13,6 +13,18 @@
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
 }
 
+:root[data-wallpaper='true'] #hud-toggle,
+:root[data-wallpaper='true'] #hud-panel,
+:root[data-wallpaper='true'] #search-widget,
+:root[data-wallpaper='true'] #dock-widget,
+:root[data-wallpaper='true'] #stats-hud,
+:root[data-wallpaper='true'] .dre-scratchpad-toggle,
+:root[data-wallpaper='true'] .dre-scratchpad-drawer,
+:root[data-wallpaper='true'] .dre-guide-pill,
+:root[data-wallpaper='true'] .dre-guide-backdrop {
+  display: none !important;
+}
+
 *,
 *::before,
 *::after {

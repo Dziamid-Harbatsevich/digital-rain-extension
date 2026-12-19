@@ -11,18 +11,39 @@ import { initSearchWidget } from './widgets/search.js';
 import { initDockWidget } from './widgets/dock.js';
 import { initGuide } from './widgets/guide.js';
 import { initScratchpadWidget } from './widgets/scratchpad.js';
+import { initWallpaperBridge, isWallpaperMode } from './wallpaper.js';
 
 let engine: DigitalRainEngine | null = null;
 let statsEl: HTMLElement | null = null;
 let hoverWakeTimer: number | null = null;
 let activeTransparent = false;
 
+function isSafeImageDataUrl(value: string): boolean {
+  return /^data:image\/[a-z0-9.+-]+;base64,[a-z0-9+/=]+$/i.test(value);
+}
+
+function hasBlockingOverlayOpen(): boolean {
+  const hudPanel = document.getElementById('hud-panel');
+  if (hudPanel && !hudPanel.hidden) return true;
+  const scratchpadDrawer = document.getElementById('scratchpad-drawer');
+  if (scratchpadDrawer && !scratchpadDrawer.hidden) return true;
+  const guideBackdrop = document.querySelector<HTMLElement>('.dre-guide-backdrop');
+  if (guideBackdrop && !guideBackdrop.hidden) return true;
+  return false;
+}
+
 function wakeHoverReveal(): void {
   if (store.get().interfaceMode !== 'hover') return;
   document.documentElement.dataset.hoverActive = 'true';
-  if (hoverWakeTimer !== null) window.clearTimeout(hoverWakeTimer);
+  if (hoverWakeTimer !== null) {
+    window.clearTimeout(hoverWakeTimer);
+    hoverWakeTimer = null;
+  }
+  if (hasBlockingOverlayOpen()) return;
   hoverWakeTimer = window.setTimeout(() => {
-    delete document.documentElement.dataset.hoverActive;
+    if (!hasBlockingOverlayOpen()) {
+      delete document.documentElement.dataset.hoverActive;
+    }
     hoverWakeTimer = null;
   }, 3000);
 }
@@ -60,7 +81,7 @@ function resolveActiveChars(state: SyncSettings): string {
 function isTransparentMode(state: SyncSettings): boolean {
   if (state.backgroundMode === 'vignette') return true;
   if (state.backgroundMode === 'image') {
-    return store.getLocalAssets().customWallpaperDataUrl.length > 0;
+    return isSafeImageDataUrl(store.getLocalAssets().customWallpaperDataUrl);
   }
   return false;
 }
@@ -74,9 +95,10 @@ function replaceCanvasElement(oldCanvas: HTMLCanvasElement): HTMLCanvasElement {
 function syncBackgroundLayer(state: SyncSettings): void {
   const root = document.documentElement;
   const layer = document.getElementById('wallpaper-layer');
-  const dataUrl = store.getLocalAssets().customWallpaperDataUrl;
+  const rawUrl = store.getLocalAssets().customWallpaperDataUrl;
+  const safeUrl = isSafeImageDataUrl(rawUrl) ? rawUrl : '';
   const effectiveMode =
-    state.backgroundMode === 'image' && dataUrl.length === 0 ? 'solid' : state.backgroundMode;
+    state.backgroundMode === 'image' && safeUrl.length === 0 ? 'solid' : state.backgroundMode;
 
   root.dataset.bgMode = effectiveMode;
   root.style.setProperty('--wallpaper-dim', String(state.wallpaperDim));
@@ -85,8 +107,8 @@ function syncBackgroundLayer(state: SyncSettings): void {
 
   if (!layer) return;
 
-  if (effectiveMode === 'image' && dataUrl.length > 0) {
-    layer.style.backgroundImage = `url("${dataUrl}")`;
+  if (effectiveMode === 'image' && safeUrl.length > 0) {
+    layer.style.backgroundImage = `url("${safeUrl}")`;
   } else {
     layer.style.backgroundImage = '';
   }
@@ -176,7 +198,7 @@ function bindGlobalShortcuts(getCanvas: () => HTMLCanvasElement, signal: AbortSi
     { signal },
   );
 
-  window.addEventListener(
+    window.addEventListener(
     'keydown',
     (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
@@ -225,6 +247,65 @@ function bindGlobalShortcuts(getCanvas: () => HTMLCanvasElement, signal: AbortSi
   );
 }
 
+async function bootstrapWallpaperScene(
+  initialCanvas: HTMLCanvasElement,
+  signal: AbortSignal,
+): Promise<void> {
+  let canvas = initialCanvas;
+  const clockEl = document.getElementById('clock-widget');
+  if (clockEl) clockEl.hidden = true;
+
+  const wpState = initWallpaperBridge(
+    () => engine,
+    (next) => {
+      const nextTransparent = next.backgroundMode === 'vignette';
+      document.documentElement.dataset.bgMode = next.backgroundMode;
+      if (clockEl) clockEl.hidden = !next.showClock;
+
+      if (nextTransparent !== activeTransparent) {
+        unmountEngine();
+        canvas = replaceCanvasElement(canvas);
+        activeTransparent = nextTransparent;
+        engine = createDigitalRain(canvas, {
+          theme:
+            next.theme === 'Custom'
+              ? { name: 'Custom', ...next.customTheme }
+              : next.theme,
+          speed: next.speed,
+          density: next.density,
+          backgroundColor: '#000000',
+          transparent: activeTransparent,
+          pauseOffscreen: false,
+          respectReducedMotion: false,
+          config: {
+            chars:
+              next.charset === 'custom' && next.customChars.trim().length > 0
+                ? next.customChars
+                : next.charset,
+          },
+          onThemeChange: applyThemeCssVariables,
+        });
+      }
+    },
+  );
+
+  activeTransparent = wpState.backgroundMode === 'vignette';
+  engine = createDigitalRain(canvas, {
+    theme: wpState.theme,
+    speed: wpState.speed,
+    density: wpState.density,
+    backgroundColor: '#000000',
+    transparent: activeTransparent,
+    pauseOffscreen: false,
+    respectReducedMotion: false,
+    config: { chars: wpState.charset },
+    onThemeChange: applyThemeCssVariables,
+  });
+
+  initClockWidget(() => engine, signal);
+  signal.addEventListener('abort', unmountEngine);
+}
+
 async function bootstrap(): Promise<void> {
   const controller = new AbortController();
   const { signal } = controller;
@@ -233,8 +314,13 @@ async function bootstrap(): Promise<void> {
 
   const initialCanvas = document.getElementById('rain-canvas');
   if (!(initialCanvas instanceof HTMLCanvasElement)) return;
-  let canvas = initialCanvas;
 
+  if (isWallpaperMode()) {
+    await bootstrapWallpaperScene(initialCanvas, signal);
+    return;
+  }
+
+  let canvas = initialCanvas;
   statsEl = document.getElementById('stats-hud');
 
   const initialState = await store.init(signal);

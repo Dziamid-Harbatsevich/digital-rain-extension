@@ -180,7 +180,7 @@ export function initHud(
             }
           </div>
           <label class="hud-slider-item">
-            <span>Dim (${Math.round(state.wallpaperDim * 100)}%)</span>
+            <span id="hud-dim-label">Dim (${Math.round(state.wallpaperDim * 100)}%)</span>
             <input
               type="range"
               min="0.1"
@@ -405,7 +405,9 @@ export function initHud(
       if (target.dataset.input === 'wallpaper-dim') {
         const dim = Number.parseFloat(target.value);
         if (!Number.isNaN(dim)) {
-          store.patch({ wallpaperDim: dim });
+          document.documentElement.style.setProperty('--wallpaper-dim', String(dim));
+          const label = document.getElementById('hud-dim-label');
+          if (label) label.textContent = `Dim (${Math.round(dim * 100)}%)`;
         }
       }
     },
@@ -416,10 +418,20 @@ export function initHud(
     'change',
     (event: Event) => {
       const target = event.target;
-      if (!(target instanceof HTMLInputElement) || target.dataset.input !== 'wallpaper-file') {
+      if (!(target instanceof HTMLInputElement)) return;
+
+      if (target.dataset.input === 'wallpaper-dim') {
+        const dim = Number.parseFloat(target.value);
+        if (!Number.isNaN(dim)) {
+          store.patch({ wallpaperDim: dim });
+        }
         return;
       }
-      const file = target.files?.[0];
+
+      if (target.dataset.input !== 'wallpaper-file') {
+        return;
+      }
+      const file = target.files?.item(0);
       if (!file) return;
 
       void compressWallpaperFile(file)
