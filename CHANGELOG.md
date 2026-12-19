@@ -8,9 +8,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com), and this 
 
 ## [Unreleased]
 
+### Planned (`v1.3.0` — Scratchpad Power Suite)
+- **Versioned Snapshots (Commit History):** Save point-in-time states of active notes with restore support (`chrome.storage.local` quota-managed).
+- **Scratchpad Snapshot Tagging:** Categorize and filter saved scratchpad commits by custom tags.
+- **Scratchpad Quick-Commit Hotkey:** Press `Ctrl/Cmd + Enter` inside the scratchpad editor to save a versioned snapshot immediately.
+- **Live Markdown Preview:** CSP-safe split/toggle preview rendering formatted notes without external libraries.
+- **Snapshot Search & Local Export:** Instant keyword/tag filtering across saved commits with one-click `.md` / `.txt` file download.
+- **Multi-Tab Scratchpads & Live Word Metrics:** Independent note tabs inside the scratchpad drawer with real-time word, character, and line counters.
+
 ---
 
-## - 2026-12-19
+## v1.2.0 - 2026-12-19
+
+### Added
+- **Opt-In Transparent Backdrop Layering (`src/wallpaper-upload.ts`, `src/main.ts`, `src/hud.ts`, `styles/newtab.css`):** Added `Solid (Fast)`, `Radial Vignette` (theme-synced phosphor glow), and `Custom Image` backdrop modes with client-side WebP compression (`2560px` max, stored in `chrome.storage.local`), an adjustable dim scrim slider (`10%`–`85%`), and dynamic `<canvas>` recreation when switching `{ alpha }` compositing.
+- **Quick Scratchpad Drawer (`src/widgets/scratchpad.ts`, `styles/scratchpad.css`):** Added a slide-over monospace notes drawer toggled via `N` or the bottom-right `Notes (N)` pill with debounced `chrome.storage.local` persistence, `pagehide`/`blur` flush, live cross-tab sync, `Tab` indentation, and Copy/Clear actions.
+- **Desktop Wallpaper Bridge & Dual-Target Packager (`src/wallpaper.ts`, `scripts/package.mjs`):** Added `?mode=wallpaper` (`window.wallpaperPropertyListener`) mapping normalized RGB floats, speed, density, charset, radial vignette, and clock visibility, plus automated `project.json` generation outputting `digital-rain-extension-v1.2.0-wallpaper.zip`.
+
+### Fixed
+- **Zero-Latency First-Frame Clock & Wallpaper Paint (`src/boot.ts`, `src/storage.ts`, `newtab.html`):** Mirrored `backgroundMode`, `wallpaperDim`, `customWallpaperDataUrl`, and clock format flags to `localStorage` and removed the hardcoded `00:00` placeholder so new tabs paint the real clock and wallpaper on frame 1.
+- **Multi-Tab Local Asset Sync & Security Hardening (`src/state.ts`, `src/main.ts`, `src/hud.ts`):** Synced `chrome.storage.local` asset changes across open tabs via `chrome.storage.onChanged`, validated `data:image/` URLs before CSS interpolation, throttled `wallpaperDim` persistence to slider `change`, and kept Hover-Reveal active while HUD, Scratchpad, or Guide drawers are open.
+
+---
+
+## v1.1.0 - 2026-12-19
 
 ### Added
 - **Minimalist Pinned Links Dock (`src/widgets/dock.ts`):** Local 8-slot Speed Dial with monochrome SVG glyphs (`github`, `package`, `book`, `terminal`, `globe`) and inline add/remove controls persisted to `chrome.storage.sync` (zero `bookmarks` permission required).
@@ -31,7 +52,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com), and this 
 
 ---
 
-## - 2026-12-19
+## v1.0.0 - 2026-12-19
 
 ### Added
 - **Core Digital Rain Engine (`digital-rain-canvas` v1.1.0):** Full-viewport 60–120 FPS HTML5 Canvas simulation featuring stateful glyph decay, organic character mutation, parallax depth, tactile cursor repulsion, and click/tap shockwave ripples.

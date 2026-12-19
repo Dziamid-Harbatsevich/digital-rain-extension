@@ -8,19 +8,19 @@ Shared submission copy, permission justifications, privacy disclosures, and stor
 
 - **Extension Name:** Digital Rain New Tab
 - **Short Summary (≤ 132 chars):**
-  > High-DPI HTML5 Canvas digital rain simulation for your New Tab page with a Monospace clock, developer bang search, and Zen mode.
+  > High-DPI HTML5 Canvas digital rain simulation for your New Tab page with a monospace clock, developer bang search, and Zen mode.
 - **Category:** Productivity / Appearance & Themes
 - **Primary Language:** English
-- **Homepage / Source Repository:** `https://github.com/Dziamid-Harbatsevich/digital-rain-extension/`
-- **Core Engine Repository:** `https://github.com/Dziamid-Harbatsevich/digital-rain-canvas/`
+- **Homepage / Source Repository:** `https://github.com`
+- **Core Engine Repository:** `https://github.com`
 
 ### Detailed Description
 > Transform every New Tab into a smooth, 60–120 FPS interactive digital rain simulation powered by the zero-dependency `digital-rain-canvas` engine.
 >
 > **Features:**
 > - **Hardware-Accelerated Digital Rain:** Stateful glyph decay, organic character mutation, parallax depth, tactile cursor repulsion, and click/tap shockwave ripples.
-> - **Deep Customization:** Apply one-click Focus Presets (*Classic*, *Focus*, *Overdrive*), switch color palettes (`Classic`, `Cyber`, `Amber`, `Crimson`, or a custom 3-color RGB palette), character sets (`Katakana`, `Binary`, `Hex`, `Symbols`, or custom glyph pools), stream velocity, and grid density.
-> - **Minimalist Developer Utilities:** Optional monospace digital clock (with hourly shockwave ripples and 12h/24h formats), quick-search bar (`/` or `Cmd/Ctrl + K`, or global `Alt + Shift + D`) with 16 developer bangs (`!gh`, `!npm`, `!mdn`, `!so`, `!pkg`, `!crates`, `!pypi`), local 8-slot pinned links dock, and an interactive `?` Quick Workflow Guide.
+> - **Deep Customization & Transparent Backdrops:** Apply one-click Focus Presets (*Classic*, *Focus*, *Overdrive*), switch color palettes (`Classic`, `Cyber`, `Amber`, `Crimson`, or a custom 3-color RGB palette), character sets (`Katakana`, `Binary`, `Hex`, `Symbols`, or custom glyph pools), stream velocity, grid density, and opt-in backdrop layers (`Solid`, `Radial Vignette`, or compressed local WebP wallpaper images with an adjustable dim slider).
+> - **Minimalist Developer Utilities:** Optional monospace digital clock (with hourly shockwave ripples and 12h/24h formats), quick-search bar (`/` or `Cmd/Ctrl + K`, or global `Alt + Shift + D`) with 16 developer bangs (`!gh`, `!npm`, `!mdn`, `!so`, `!pkg`, `!crates`, `!pypi`), local 8-slot pinned links dock, slide-over monospace scratchpad drawer (`N`), and an interactive `?` Quick Workflow Guide.
 > - **Focus & Power Modes:** Choose between **Standard**, **Hover-Reveal**, and **Zen Mode (`H`)**, or switch to **Standby Mode** to unload the canvas completely on battery power.
 > - **100% Local & Private:** Zero external network calls, zero analytics, and zero tracking.
 
@@ -35,7 +35,7 @@ Shared submission copy, permission justifications, privacy disclosures, and stor
 
 | Permission | Justification |
 | :--- | :--- |
-| **`storage`** | Used exclusively to persist user preferences (`theme`, `speed`, `density`, `charset`, `interfaceMode`, `searchEngine`, `pinnedLinks`) via `chrome.storage.sync` and local onboarding state (`dre_guide_dismissed`) via `chrome.storage.local`. |
+| **`storage`** | Used exclusively to persist user preferences (`theme`, `speed`, `density`, `charset`, `backgroundMode`, `interfaceMode`, `searchEngine`, `pinnedLinks`) via `chrome.storage.sync` and local data (`scratchpadText`, optional compressed local wallpaper Data URL, and `dre_guide_dismissed`) via `chrome.storage.local`. |
 
 ### Omitted Permissions (Explicit Non-Use)
 - **No `tabs`, `bookmarks`, `topSites`, or `history` permissions:** Pinned links are entered manually by the user and stored locally; browser-internal routes (`chrome://`, `about:`) are opened via the active-tab `chrome.tabs.update({ url })` API, which requires zero extra permissions.
@@ -45,7 +45,7 @@ Shared submission copy, permission justifications, privacy disclosures, and stor
 
 ## 3. Privacy & Data Collection Disclosure
 
-- **Data Collected:** None. All configuration settings, pinned shortcuts, and onboarding flags remain strictly inside the user's browser storage (`chrome.storage.sync` / `chrome.storage.local`).
+- **Data Collected:** None. All configuration settings, pinned shortcuts, scratchpad notes, and optional local wallpaper images remain strictly inside the user's browser storage (`chrome.storage.sync` / `chrome.storage.local`).
 - **External Network Requests:** None. All scripts, stylesheets, icons, and engine modules are bundled locally inside the extension package.
 - **Third-Party Analytics / Ads:** None.
 
@@ -53,15 +53,15 @@ Shared submission copy, permission justifications, privacy disclosures, and stor
 
 ## 4. Chrome Web Store & Edge Add-ons Checklist
 
-- **Package Artifact:** `digital-rain-extension-v1.1.0-mv3.zip` (containing `manifest.json`, `newtab.html`, `dist/`, `styles/`, `vendor/`, and `icons/`—excluding `node_modules/`, `src/`, and `.git/`).
+- **Package Artifact:** `digital-rain-extension-v1.2.0-mv3.zip` (containing `manifest.json`, `newtab.html`, `dist/`, `styles/`, `vendor/`, and `icons/`—excluding `node_modules/`, `src/`, and `.git/`).
 - **Content Security Policy:** Default Manifest V3 CSP (`script-src 'self'; object-src 'self';`). Zero inline `<script>` tags, zero `eval()`, and zero remote code loading.
 - **Visual Assets Required:**
   - Store Icon: `128×128` PNG (`icons/icon-128.png`)
   - Screenshots (`1280×800` PNG):
-    1. Standard Mode (`Classic` theme + Monospace clock + search bar + pinned dock)
+    1. Standard Mode (`Classic` theme + monospace clock + search bar + pinned dock)
     2. Extended Controls HUD open (`Cyber` / `Amber` theme + telemetry)
-    3. Quick Workflow Guide (`?` shortcut modal)
-    4. Zen Mode (`H`) pure full-bleed digital rain
+    3. Quick Scratchpad Drawer (`N`) & Quick Workflow Guide (`?`)
+    4. Radial Vignette / Custom Wallpaper Backdrop & Zen Mode (`H`)
 
 ---
 
@@ -83,7 +83,7 @@ Ensure `browser_specific_settings.gecko` in `manifest.json` declares both `stric
 ```
 
 ### 5.2 AMO Reviewer Notes & Source Archive
-Because `dist/*.js` is compiled from TypeScript (`src/*.ts`) and `vendor/` is copied from `digital-rain-canvas`, upload a clean source `.zip` alongside the built extension `.zip` on AMO with these exact build instructions:
+Because `dist/*.js` is compiled from TypeScript (`src/*.ts`) and `vendor/` is copied from `digital-rain-canvas`, upload `digital-rain-extension-v1.2.0-source.zip` alongside `digital-rain-extension-v1.2.0-mv3.zip` on AMO with these exact build instructions:
 
 > **Reviewer Build Instructions:**
 > 1. Environment: Node.js `>= 22.0.0` and npm `>= 10.0.0` (tested on Node 24).
