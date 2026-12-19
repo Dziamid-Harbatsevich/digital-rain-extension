@@ -36,8 +36,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Typecheck TypeScript sources
-        run: npm run typecheck
+      - name: Sync vendored engine and typecheck TypeScript sources
+        run: |
+          npm run sync
+          npm run typecheck
 
       - name: Build and package MV3 + AMO source archives
         run: npm run package

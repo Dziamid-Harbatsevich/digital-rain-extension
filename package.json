@@ -11,7 +11,7 @@
     "build": "npm run icons && npm run sync && tsc",
     "package": "node scripts/package.mjs",
     "watch": "tsc --watch",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "npm run sync && tsc --noEmit"
   },
   "devDependencies": {
     "@types/chrome": "^0.0.313",
