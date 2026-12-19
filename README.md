@@ -1,4 +1,4 @@
-# 🟩 Digital Rain New Tab (`v1.1.0`)
+# 🟩 Digital Rain New Tab (`v1.2.0`)
 
 A zero-dependency Manifest V3 New Tab browser extension powered by the [`digital-rain-canvas`](https://github.com) HTML5 Canvas simulation engine. Built with native `ES2022` modules, strict TypeScript (`nodenext`), and modern CSS for a sub-5ms cold start and 60–120 FPS performance.
 
